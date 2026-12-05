@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { createAuthClient, isAuthError } from "@neon/auth/next";
+import { isAdmin } from "@/app/actions/account";
 
 /**
  * Client side of the auth layer. Components use `useReader` and the action
@@ -19,9 +21,35 @@ export function useReader(): { reader: ClientReader | null; pending: boolean } {
   const { data, isPending } = authClient.useSession();
   const user = data?.user;
   return {
-    reader: user ? { id: user.id, name: user.name, email: user.email } : null,
+    reader: user
+      ? {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+        }
+      : null,
     pending: isPending,
   };
+}
+
+/** Whether to show admin affordances. Asks the server, which owns the role. */
+export function useIsAdmin(): boolean {
+  const { reader } = useReader();
+  const [admin, setAdmin] = useState<{ id: string; value: boolean } | null>(null);
+  const id = reader?.id ?? null;
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    void isAdmin()
+      .then((value) => !cancelled && setAdmin({ id, value }))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  return Boolean(id && admin?.id === id && admin.value);
 }
 
 /** "Jordan Miller" → "JM"; falls back to the email's first letter. */

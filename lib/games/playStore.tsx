@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 import { idbStorage, playKey } from "./storage";
 import type { PuzzleDate } from "./date";
@@ -90,7 +90,9 @@ export function createPlayStore<Puzzle, Board, Move>(
   puzzle: Puzzle,
   date: PuzzleDate,
   onFinish?: (result: PlayResult) => void,
+  ephemeral = false,
 ): PlayStore<Board, Move> {
+  const puzzleKey = fingerprint(puzzle);
   const store = createStore<PlayState<Board, Move> & PlayActions<Move>>()(
     persist(
       immer((set, get) => ({
@@ -174,7 +176,9 @@ export function createPlayStore<Puzzle, Board, Move>(
       })),
       {
         name: playKey(rules.gameId, date),
-        storage: idbStorage,
+        // Admin previews play the real board but must never touch the reader's
+        // saved progress for that date.
+        storage: ephemeral ? noStorage : idbStorage,
         version: rules.version,
         // Critical in App Router: the store is constructed during SSR too.
         // Hydrating from IndexedDB there is impossible and hydrating during
@@ -188,15 +192,21 @@ export function createPlayStore<Puzzle, Board, Move>(
           // A snapshot for `peekPlay`, so the hub and archive can show
           // "Unfinished · 9 of 32" without knowing the board's shape.
           progress: rules.progress(s.board as Board, puzzle),
+          // Which puzzle this board belongs to — see `merge`.
+          puzzleKey,
         }),
         // A stored game is never "in progress" across a reload — treat resume
         // as a fresh timer segment so a reader who closed the tab overnight
         // doesn't come back to a 9-hour solve time.
-        merge: (persisted, current) => ({
-          ...current,
-          ...(persisted as object),
-          resumedAt: null,
-        }),
+        //
+        // A save made against a different puzzle (an editor corrected or
+        // unpublished it after the reader started) is dropped rather than
+        // resumed: its board may not even fit the new puzzle.
+        merge: (persisted, current) => {
+          const saved = persisted as { puzzleKey?: string } | undefined;
+          if (!saved || saved.puzzleKey !== puzzleKey) return current;
+          return { ...current, ...saved, resumedAt: null };
+        },
         onRehydrateStorage: () => (state) => {
           state?.setHydrated?.();
         },
@@ -206,6 +216,24 @@ export function createPlayStore<Puzzle, Board, Move>(
 
   return store as unknown as PlayStore<Board, Move>;
 }
+
+/** A short, stable hash of the puzzle payload (FNV-1a over its JSON). */
+function fingerprint(puzzle: unknown): string {
+  const text = JSON.stringify(puzzle) ?? "";
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/** Reads nothing, writes nothing — for previews. */
+const noStorage = createJSONStorage(() => ({
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+}));
 
 // --- React wiring -----------------------------------------------------------
 
@@ -228,15 +256,18 @@ export function PlayStoreProvider<Puzzle, Board, Move>({
   puzzle,
   date,
   onFinish,
+  ephemeral = false,
   children,
 }: {
   rules: GameRules<Puzzle, Board, Move>;
   puzzle: Puzzle;
   date: PuzzleDate;
   onFinish?: (result: PlayResult) => void;
+  /** Don't read or save progress (admin preview). */
+  ephemeral?: boolean;
   children: ReactNode;
 }) {
-  const [store] = useState(() => createPlayStore(rules, puzzle, date, onFinish));
+  const [store] = useState(() => createPlayStore(rules, puzzle, date, onFinish, ephemeral));
 
   useEffect(() => {
     void (store as unknown as Rehydratable).persist.rehydrate();

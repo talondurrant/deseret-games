@@ -56,6 +56,24 @@ so replacing Neon Auth with Deseret's own login touches one folder.
 Neon Auth only accepts sign-ins from trusted origins. Localhost is allowed;
 add each deployed domain in the Neon console.
 
+## Admin
+
+`/admin` — admins only (`pnpm make-admin <email>`).
+
+- **Overview**: per game, what readers get today, how far ahead puzzles are
+  published, and upcoming drafts.
+- **Calendar** (`/admin/<game>`): each day as Published, Scheduled (published,
+  future), Draft, or Sample/Empty.
+- **Editor** (`/admin/<game>/<date>`): the payload as JSON, or the game's own
+  editor if its module names one in `games/editors.ts`. Drafts can hold any
+  JSON; publishing runs the game's `parsePuzzle` and refuses what fails, with
+  the game's own message. **Preview** plays the puzzle on the real board in a
+  throwaway store — nothing is saved, no result is recorded.
+
+A published puzzle for a future date goes live at midnight, Mountain time.
+If a puzzle changes after a reader has started it, their saved board is
+dropped and they start the new version fresh.
+
 ## Routes
 
 | Route | Mock | Notes |
@@ -68,6 +86,7 @@ add each deployed domain in the Neon console.
 | `/stats` | `2a` stats | KPI quad, solve-time chart, by-game table |
 | `/you` | — | The fourth tab, which the handoff names but never draws |
 | `/sign-in`, `/sign-up` | — | `?next=` returns the reader where they were |
+| `/admin`, `/admin/[game]`, `/admin/[game]/[date]` | — | Puzzle authoring; admins only |
 
 The installed games (`beehive`, `mini`, `crossword`, `sudoku`, `trivia`) are a
 **placeholder lineup**, not the real games. They all run the placeholder engine.

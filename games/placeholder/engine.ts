@@ -82,6 +82,7 @@ export function placeholderGame(
     board: "placeholder",
     parsePuzzle: parsePlaceholderPuzzle,
     samplePuzzle: () => ({ total: config.progress.total }),
+    template: () => ({ total: config.progress.total }),
     help: [
       [
         "Submit",

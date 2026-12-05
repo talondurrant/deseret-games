@@ -10,7 +10,7 @@ import AdSlot from "@/components/ui/AdSlot";
 import { useAds } from "@/components/providers/AppProviders";
 import { useHubModel } from "@/components/hub/useHubModel";
 import { FOOTER_LINKS } from "@/lib/games/seed";
-import { initialsOf, useReader } from "@/lib/auth/client";
+import { initialsOf, useIsAdmin, useReader } from "@/lib/auth/client";
 import { signOutReader } from "@/components/providers/AccountSync";
 import type { PuzzleDate } from "@/lib/games/date";
 
@@ -220,6 +220,7 @@ export default function YouScreen({ today }: { today: PuzzleDate }) {
 
 function Account() {
   const { reader, pending } = useReader();
+  const admin = useIsAdmin();
   const [signingOut, setSigningOut] = useState(false);
 
   if (pending) return <div className="mt-4" style={{ height: 44 }} aria-busy="true" />;
@@ -282,6 +283,11 @@ function Account() {
           {reader.email}
         </div>
       </div>
+      {admin && (
+        <Link href="/admin" className="link-meta shrink-0">
+          Admin
+        </Link>
+      )}
       <button
         type="button"
         disabled={signingOut}

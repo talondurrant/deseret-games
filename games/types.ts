@@ -99,10 +99,24 @@ export interface GameModule<Puzzle = any, Board = any, Move = any> {
    * defines it so the prototype always has something to play.
    */
   samplePuzzle?(ctx: PuzzleContext): unknown;
+  /** The payload a new puzzle starts from in the admin. */
+  template?(ctx: PuzzleContext): unknown;
+  /**
+   * Key into `games/editors.ts` for a purpose-built authoring UI. Without one,
+   * the admin edits the payload as JSON.
+   */
+  editor?: string;
   /** How-to-play rows: `[label, copy]`. */
   help: Array<[label: string, copy: string]>;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+/** Props for a game's admin editor: a controlled view of the payload. */
+export interface EditorProps {
+  config: GameConfig;
+  value: unknown;
+  onChange(value: unknown): void;
+}
 
 /** Props every board component receives. Read play state with `usePlay`. */
 export interface BoardProps<Puzzle = unknown> {
