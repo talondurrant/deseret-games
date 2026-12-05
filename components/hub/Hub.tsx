@@ -3,7 +3,7 @@
 import HubMobile from "./HubMobile";
 import HubDesktop from "./HubDesktop";
 import { useHubModel } from "./useHubModel";
-import { MobileColumn, DesktopGrid } from "@/components/chrome/AppShell";
+import { PageLayout } from "@/components/chrome/AppShell";
 import type { PuzzleDate } from "@/lib/games/date";
 
 /**
@@ -16,13 +16,13 @@ export default function Hub({ today }: { today: PuzzleDate }) {
   const model = useHubModel(today);
 
   return (
-    <>
-      <MobileColumn>
+    <PageLayout>
+      <div className="lg:hidden">
         <HubMobile today={today} model={model} />
-      </MobileColumn>
-      <DesktopGrid>
+      </div>
+      <div className="hidden lg:block">
         <HubDesktop today={today} model={model} />
-      </DesktopGrid>
-    </>
+      </div>
+    </PageLayout>
   );
 }

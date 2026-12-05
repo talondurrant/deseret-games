@@ -8,8 +8,12 @@ export const metadata: Metadata = {
     default: "Deseret News Games",
     template: "%s — Deseret News Games",
   },
-  description:
-    "Daily puzzles from the Deseret News: The Beehive, Crossword, Mini Crossword, Sudoku, and Utah Trivia.",
+  description: "Daily puzzles from the Deseret News. New every morning.",
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000",
+  ),
 };
 
 export const viewport: Viewport = {

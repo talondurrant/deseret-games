@@ -52,7 +52,7 @@ export default function AuthForm({ mode, next }: { mode: "sign-in" | "sign-up"; 
   const otherHref = next === "/" ? otherMode : `${otherMode}?next=${encodeURIComponent(next)}`;
 
   return (
-    <div className="mx-auto w-full max-w-[440px] px-5 pt-4 pb-12 lg:pt-10">
+    <div className="mx-auto w-full max-w-[440px] px-5 pt-4 pb-4 lg:mx-0 lg:px-0 lg:pt-0">
       <SectionHead title={signUp ? "Create an account" : "Sign in"} />
       <p className="deck mt-4" style={{ fontSize: 15 }}>
         {signUp

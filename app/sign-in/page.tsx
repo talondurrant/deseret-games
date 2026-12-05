@@ -1,4 +1,4 @@
-import AppShell from "@/components/chrome/AppShell";
+import AppShell, { PageLayout } from "@/components/chrome/AppShell";
 import AuthForm from "@/components/auth/AuthForm";
 import { safeNext } from "@/lib/auth/next";
 import { currentPuzzleDate } from "@/lib/games/date";
@@ -13,7 +13,9 @@ export default async function SignInPage({
   const { next } = await searchParams;
   return (
     <AppShell today={currentPuzzleDate()}>
-      <AuthForm mode="sign-in" next={safeNext(next)} />
+      <PageLayout>
+        <AuthForm mode="sign-in" next={safeNext(next)} />
+      </PageLayout>
     </AppShell>
   );
 }

@@ -3,20 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, HelpCircle, MoreHorizontal } from "lucide-react";
-import AdSlot from "@/components/ui/AdSlot";
-import Newsletter from "@/components/ui/Newsletter";
+import { PageLayout } from "@/components/chrome/AppShell";
 import { useHelp } from "@/components/providers/AppProviders";
 import { usePlay, usePlayProgress, usePlayRuntime, useElapsedMs } from "@/lib/games/playStore";
 import { formatClock } from "@/lib/games/format";
 import { addDays, formatShortDate, type PuzzleDate } from "@/lib/games/date";
 import { MODULES, type GameConfig } from "@/lib/games/registry";
 import { BOARDS } from "@/games/boards";
-import UpNext from "./UpNext";
 import ResultsCard from "./ResultsCard";
 
 /**
  * `1a` play and `1b` desktop play. One tree for both widths: the mobile nav bar
- * and progress strip give way to a title row and two ad rails at ≥1024px.
+ * and progress strip give way to a title row and the standard rail at ≥1024px.
+ * No ads inside the play column — the rail is the only slot on this page.
  *
  * The board is rendered exactly once — it owns its own controls and keyboard
  * handling, so mounting it twice (once per breakpoint) would double every key.
@@ -44,13 +43,15 @@ export default function PlayScreen({
 
   if (status === "won" || status === "lost") {
     return (
-      <ResultsCard
-        config={config}
-        date={date}
-        today={today}
-        isToday={isToday}
-        onReplay={reset}
-      />
+      <PageLayout>
+        <ResultsCard
+          config={config}
+          date={date}
+          today={today}
+          isToday={isToday}
+          onReplay={reset}
+        />
+      </PageLayout>
     );
   }
 
@@ -58,15 +59,8 @@ export default function PlayScreen({
   const progress = `${done} / ${total} ${config.progress.unit}`;
 
   return (
-    <div
-      className="mx-auto max-w-[1280px] lg:grid lg:items-start lg:gap-7 lg:p-7"
-      style={{ gridTemplateColumns: "300px 1fr 300px" }}
-    >
-      <aside className="hidden lg:block">
-        <AdSlot width={300} height={600} />
-      </aside>
-
-      <section className="mx-auto w-full max-w-[520px] pb-10 lg:max-w-none lg:pb-0">
+    <PageLayout>
+      <section className="pb-2 lg:pb-0">
         {/* Mobile: nav bar + progress strip */}
         <div className="lg:hidden">
           <MobileNav config={config} date={date} onReset={reset} />
@@ -148,13 +142,7 @@ export default function PlayScreen({
           </Link>
         </div>
       </section>
-
-      <aside className="hidden flex-col gap-7 lg:flex">
-        <UpNext today={today} exclude={config.id} />
-        <AdSlot width={300} height={250} />
-        <Newsletter />
-      </aside>
-    </div>
+    </PageLayout>
   );
 }
 

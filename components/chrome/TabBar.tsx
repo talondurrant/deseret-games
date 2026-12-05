@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart2, Calendar, LayoutGrid, User } from "lucide-react";
+import { Calendar, LayoutGrid } from "lucide-react";
 
 /**
- * The mobile tab bar. Four equal columns, sticky to the bottom, and the active
+ * The mobile tab bar: Today and Archive, matching the desktop nav — the
+ * reader's record lives behind the avatar in the masthead. Equal columns, sticky to the bottom, and the active
  * cell is marked by a 2px black rule along its top edge rather than a pill or a
  * fill — the same emphatic rule used under section headers.
  *
@@ -14,10 +15,8 @@ import { BarChart2, Calendar, LayoutGrid, User } from "lucide-react";
  */
 
 const TABS = [
-  { label: "Games", href: "/", Icon: LayoutGrid },
+  { label: "Today", href: "/", Icon: LayoutGrid },
   { label: "Archive", href: "/archive", Icon: Calendar },
-  { label: "Stats", href: "/stats", Icon: BarChart2 },
-  { label: "You", href: "/you", Icon: User },
 ];
 
 export default function TabBar() {
@@ -28,7 +27,7 @@ export default function TabBar() {
 
   return (
     <nav
-      className="sticky bottom-0 z-30 grid grid-cols-4 bg-paper lg:hidden"
+      className="sticky bottom-0 z-30 grid grid-cols-2 bg-paper lg:hidden"
       style={{
         borderTop: "1px solid var(--hair-14)",
         paddingBottom: "env(safe-area-inset-bottom)",

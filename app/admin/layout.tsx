@@ -18,8 +18,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return (
     <div className="min-h-screen bg-paper">
-      <header className="hair-b" style={{ padding: "0 20px" }}>
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+      <header className="hair-b px-5 lg:px-7">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
           <div className="flex items-center gap-4">
             <Wordmark size="mobile" />
             <span className="eyebrow" style={{ color: "var(--color-ink-2)" }}>
@@ -42,7 +42,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-[1180px] px-5 pt-6 pb-16">{children}</main>
+      <main className="mx-auto max-w-[1280px] px-5 pt-6 pb-16 lg:px-7 lg:pt-7">{children}</main>
     </div>
   );
 }

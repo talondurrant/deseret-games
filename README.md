@@ -1,7 +1,7 @@
 # Deseret Games
 
 A clickable, navigable prototype of the Deseret News games section — the puzzles
-hub, play, results, archive, and stats — built from the `design_handoff_deseret_games`
+hub, play, results, archive, and the reader's record — built from the `design_handoff_deseret_games`
 mockups and the engine skeleton in `resources/`.
 
 Every screen the handoff drew is here as a real route with real state. The game
@@ -83,8 +83,8 @@ dropped and they start the new version fresh.
 | `/games/[game]/[date]` | same | Canonical dated URL; future dates 404 |
 | — | `1a` results | Replaces play in place on completion, same URL |
 | `/archive` | `2a` archive | Calendar scoped to one game by the filter chips |
-| `/stats` | `2a` stats | KPI quad, solve-time chart, by-game table |
-| `/you` | — | The fourth tab, which the handoff names but never draws |
+| `/you` | `2a` stats | Account, the reader's record (KPI quad, solve-time chart, by-game list), settings. Reached from the profile button, not the nav |
+| `/stats` | — | Permanent redirect to `/you` |
 | `/sign-in`, `/sign-up` | — | `?next=` returns the reader where they were |
 | `/admin`, `/admin/[game]`, `/admin/[game]/[date]` | — | Puzzle authoring; admins only |
 
@@ -110,9 +110,9 @@ lib/games/
   record.ts       The hooks every screen reads: histories, stats, week, unfinished
   seed.ts         Editorial placeholders + the optional demo history
 components/
-  chrome/         Masthead (mobile + desktop), tab bar, footer, shell
-  ui/             Cover card, section head, ad slot, day cell, help sheet, placeholders
-  hub/ play/ archive/ stats/ you/
+  chrome/         Masthead, tab bar, footer, AppShell + PageLayout, Rail
+  ui/             Cover card, section head, ad slot, subscribe prompt, day cell, help sheet
+  hub/ play/ archive/ you/
 ```
 
 The seam from the original skeleton is preserved: the play store knows nothing
@@ -140,9 +140,9 @@ lays out correctly with any number of games, including one.
 
 ### What is genuinely working
 
-- **Navigation** across every screen, mobile and desktop, including the two
-  different desktop navs the mocks use (site sections on the hub, game names on
-  play).
+- **Navigation** across every screen, mobile and desktop: Today and Archive in
+  the nav and the mobile tab bar, and the profile button (initials, or Sign in)
+  for the reader's record and account.
 - **Play → results → next game.** Solve state, elapsed time, and move count
   persist to IndexedDB per game per day, survive a reload, resume from the
   archive, and pause when the tab is hidden.
@@ -182,10 +182,17 @@ makes; each is cheap to reverse.
 - **Fills are assigned per game in the registry**, which makes "never more than
   one yellow and one black card on screen" true by construction rather than by a
   runtime check.
-- **The desktop nav drops `LEADERBOARD`** (in the `2c` mock) in favour of `YOU`,
-  so every nav item leads somewhere real.
+- **The nav is just Today and Archive.** `LEADERBOARD` (in the `2c` mock), the
+  game-name nav on play, and separate Stats/You items are gone — the record lives
+  on `/you`, behind the profile button.
+- **One page frame everywhere.** `PageLayout` (in `AppShell.tsx`) caps every
+  page at 1280px with 28px gutters; on desktop the main column sits beside the
+  same 300px `Rail` — subscribe prompt on top, a sticky 300×600 ad below. Mobile
+  is a single column capped at 520px, with the subscribe prompt and a 300×250
+  closing it. Play has no ad during the game; the post-game slot is on the
+  results card. The subscribe link is `SUBSCRIBE_URL` in `lib/site.ts`.
 - **The `1c` anchored 320×50 banner is not placed.** On this hub the tab bar owns
-  the bottom edge; the mobile in-feed 300×250 and the sponsored strip carry that
+  the bottom edge; the mobile in-feed 300×250 and the subscribe prompt carry that
   inventory instead. `AdSlot` can render it if the direction changes.
 - **The solve-time chart plots speed against the median**, not against the
   fastest time — scaling off the fastest lets one freak solve flatten every other

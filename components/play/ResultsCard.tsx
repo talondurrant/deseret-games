@@ -72,7 +72,7 @@ export default function ResultsCard({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[520px] pb-10 lg:max-w-[600px]">
+    <div className="mx-auto w-full pb-2 lg:max-w-[600px]">
       <div className="hair-b text-center" style={{ padding: "26px 20px 24px" }}>
         <div
           style={{
@@ -119,7 +119,7 @@ export default function ResultsCard({
               Next: {next.config.shortTitle}
             </Link>
           ) : (
-            <Link href="/stats" className="btn btn-outline flex-1" style={{ height: 48 }}>
+            <Link href="/you" className="btn btn-outline flex-1" style={{ height: 48 }}>
               Your record
             </Link>
           )}

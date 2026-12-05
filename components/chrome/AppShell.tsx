@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import Masthead, { type NavVariant } from "./Masthead";
+import Masthead from "./Masthead";
 import TabBar from "./TabBar";
 import SiteFooter from "./SiteFooter";
+import Rail from "./Rail";
 import type { PuzzleDate } from "@/lib/games/date";
 
 /**
@@ -13,14 +14,12 @@ import type { PuzzleDate } from "@/lib/games/date";
  */
 export default function AppShell({
   today,
-  nav = "sections",
   showTabBar = true,
   mobileMasthead = true,
   helpGameId,
   children,
 }: {
   today: PuzzleDate;
-  nav?: NavVariant;
   showTabBar?: boolean;
   /** Off on the play view, which brings its own mobile nav bar. */
   mobileMasthead?: boolean;
@@ -31,7 +30,6 @@ export default function AppShell({
     <div className="flex min-h-dvh flex-col bg-paper">
       <Masthead
         today={today}
-        nav={nav}
         showMobile={mobileMasthead}
         helpGameId={helpGameId}
       />
@@ -42,30 +40,29 @@ export default function AppShell({
   );
 }
 
-/** The mobile column: 20px gutters, capped so it stays a column on a tablet. */
-export function MobileColumn({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+/**
+ * The one page grid. Every reader-facing screen sits in it, so widths are the
+ * same everywhere:
+ *
+ * - mobile: a single column, capped at 520px and centred (20px gutters are the
+ *   content's own `px-5`)
+ * - desktop (≥1024px): 1280px max, 28px padding, the content column plus the
+ *   300px rail, 28px apart
+ *
+ * Narrow content (the board, the results card, forms) centres itself inside
+ * the column rather than the page growing its own width.
+ */
+export function PageLayout({ children, rail = true }: { children: ReactNode; rail?: boolean }) {
   return (
-    <div className={`mx-auto w-full max-w-[520px] lg:hidden ${className}`}>{children}</div>
-  );
-}
-
-/** The desktop editorial grid: 1280px max, 28px padding. */
-export function DesktopGrid({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={`mx-auto hidden max-w-[1280px] lg:block ${className}`} style={{ padding: 28 }}>
-      {children}
+    <div
+      className={`mx-auto w-full max-w-[1280px] lg:grid lg:items-start lg:gap-7 lg:p-7 ${
+        rail ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""
+      }`}
+    >
+      <div className="mx-auto w-full min-w-0 max-w-[520px] pb-8 lg:max-w-none lg:pb-0">
+        {children}
+      </div>
+      {rail && <Rail />}
     </div>
   );
 }

@@ -45,7 +45,6 @@ export default async function TodaysPuzzlePage({
   return (
     <AppShell
       today={today}
-      nav="games"
       showTabBar={false}
       mobileMasthead={false}
       helpGameId={game}

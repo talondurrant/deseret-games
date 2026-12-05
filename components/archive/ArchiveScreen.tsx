@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
-import Newsletter from "@/components/ui/Newsletter";
+import SubscribePrompt from "@/components/ui/SubscribePrompt";
+import { PageLayout } from "@/components/chrome/AppShell";
 import { Swatch } from "@/components/ui/Placeholder";
 import { dayCellStyle, Legend } from "@/components/ui/DayCell";
 import { gameList, GAMES } from "@/lib/games/registry";
@@ -49,182 +50,177 @@ export default function ArchiveScreen({ today }: { today: PuzzleDate }) {
   const unfinished = useUnfinished(3);
 
   return (
-    <div className="mx-auto w-full max-w-[520px] pb-8 lg:grid lg:max-w-[1280px] lg:grid-cols-[1fr_300px] lg:gap-7 lg:p-7">
-      <div className="lg:max-w-[600px]">
-        <div className="px-5 pt-4 lg:px-0 lg:pt-0">
-          <SectionHead title="Archive" />
-        </div>
+    <PageLayout>
+    <div className="px-5 pt-4 lg:px-0 lg:pt-0">
+      <SectionHead title="Archive" />
+    </div>
 
-        {/* Game filter chips */}
-        <div className="mt-4 flex gap-2 overflow-x-auto px-5 pb-1 lg:px-0">
-          {games.map((game) => {
-            const active = game.id === gameId;
-            return (
-              <button
-                key={game.id}
-                type="button"
-                onClick={() => setGameId(game.id)}
-                className="btn shrink-0"
-                style={{
-                  height: 34,
-                  padding: "0 14px",
-                  fontSize: 11.5,
-                  background: active ? "var(--color-ink)" : "var(--color-paper)",
-                  color: active ? "var(--color-paper)" : "var(--color-ink)",
-                  border: active ? "1px solid var(--color-ink)" : "1px solid rgba(0,0,0,.2)",
-                }}
-                aria-pressed={active}
-              >
-                {game.shortTitle}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Month header */}
-        <div className="hair-b mt-4 flex items-center justify-between px-5 pb-3 lg:px-0">
+    {/* Game filter chips */}
+    <div className="mt-4 flex gap-2 overflow-x-auto px-5 pb-1 lg:px-0">
+      {games.map((game) => {
+        const active = game.id === gameId;
+        return (
           <button
+            key={game.id}
             type="button"
-            onClick={() => setMonthAnchor(addMonths(monthAnchor, -1))}
-            disabled={atFirstMonth}
-            aria-label="Previous month"
-            style={{ color: atFirstMonth ? "var(--color-disable)" : "var(--color-ink)" }}
+            onClick={() => setGameId(game.id)}
+            className="btn shrink-0"
+            style={{
+              height: 34,
+              padding: "0 14px",
+              fontSize: 11.5,
+              background: active ? "var(--color-ink)" : "var(--color-paper)",
+              color: active ? "var(--color-paper)" : "var(--color-ink)",
+              border: active ? "1px solid var(--color-ink)" : "1px solid rgba(0,0,0,.2)",
+            }}
+            aria-pressed={active}
           >
-            <ChevronLeft size={20} strokeWidth={1.7} />
+            {game.shortTitle}
           </button>
-          <span
+        );
+      })}
+    </div>
+
+    {/* Month header */}
+    <div className="hair-b mt-4 flex items-center justify-between px-5 pb-3 lg:px-0">
+      <button
+        type="button"
+        onClick={() => setMonthAnchor(addMonths(monthAnchor, -1))}
+        disabled={atFirstMonth}
+        aria-label="Previous month"
+        style={{ color: atFirstMonth ? "var(--color-disable)" : "var(--color-ink)" }}
+      >
+        <ChevronLeft size={20} strokeWidth={1.7} />
+      </button>
+      <span
+        style={{
+          fontFamily: "var(--font-ui)",
+          fontWeight: 600,
+          fontSize: 12,
+          letterSpacing: "0.16em",
+        }}
+      >
+        {formatMonth(monthAnchor)}
+      </span>
+      <button
+        type="button"
+        onClick={() => setMonthAnchor(addMonths(monthAnchor, 1))}
+        disabled={atCurrentMonth}
+        aria-label="Next month"
+        style={{ color: atCurrentMonth ? "var(--color-disable)" : "var(--color-ink)" }}
+      >
+        <ChevronRight size={20} strokeWidth={1.7} />
+      </button>
+    </div>
+
+    {/* Calendar */}
+    <div className="px-5 lg:px-0">
+      <div className="mt-4 grid grid-cols-7 gap-1.5">
+        {["S", "M", "T", "W", "T", "F", "S"].map((initial, i) => (
+          <div
+            key={i}
+            className="text-center"
             style={{
               fontFamily: "var(--font-ui)",
               fontWeight: 600,
-              fontSize: 12,
-              letterSpacing: "0.16em",
+              fontSize: 10,
+              color: "var(--color-mute)",
             }}
           >
-            {formatMonth(monthAnchor)}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMonthAnchor(addMonths(monthAnchor, 1))}
-            disabled={atCurrentMonth}
-            aria-label="Next month"
-            style={{ color: atCurrentMonth ? "var(--color-disable)" : "var(--color-ink)" }}
-          >
-            <ChevronRight size={20} strokeWidth={1.7} />
-          </button>
-        </div>
+            {initial}
+          </div>
+        ))}
 
-        {/* Calendar */}
-        <div className="px-5 lg:px-0">
-          <div className="mt-4 grid grid-cols-7 gap-1.5">
-            {["S", "M", "T", "W", "T", "F", "S"].map((initial, i) => (
-              <div
-                key={i}
-                className="text-center"
-                style={{
-                  fontFamily: "var(--font-ui)",
-                  fontWeight: 600,
-                  fontSize: 10,
-                  color: "var(--color-mute)",
-                }}
-              >
-                {initial}
-              </div>
-            ))}
+        {Array.from({ length: leadingBlanks }, (_, i) => (
+          <div key={`blank-${i}`} aria-hidden />
+        ))}
 
-            {Array.from({ length: leadingBlanks }, (_, i) => (
-              <div key={`blank-${i}`} aria-hidden />
-            ))}
+        {days.map((date) => {
+          const status = dayStatus(gameId, date, today, record);
+          const inert = status === "future" || status === "none";
+          const cell = (
+            <span
+              className="flex h-full w-full items-center justify-center"
+              style={{ fontFamily: "var(--font-ui)", ...dayCellStyle(status) }}
+            >
+              {dayOfMonth(date)}
+            </span>
+          );
 
-            {days.map((date) => {
-              const status = dayStatus(gameId, date, today, record);
-              const inert = status === "future" || status === "none";
-              const cell = (
-                <span
-                  className="flex h-full w-full items-center justify-center"
-                  style={{ fontFamily: "var(--font-ui)", ...dayCellStyle(status) }}
+          return (
+            <div key={date} className="aspect-square lg:aspect-auto lg:h-14">
+              {inert ? (
+                cell
+              ) : (
+                <Link
+                  href={`/games/${gameId}/${date}`}
+                  className="block h-full w-full"
+                  aria-label={`${config.title}, ${date}, ${status}`}
                 >
-                  {dayOfMonth(date)}
-                </span>
-              );
-
-              return (
-                <div key={date} style={{ aspectRatio: "1" }}>
-                  {inert ? (
-                    cell
-                  ) : (
-                    <Link
-                      href={`/games/${gameId}/${date}`}
-                      className="block h-full w-full"
-                      aria-label={`${config.title}, ${date}, ${status}`}
-                    >
-                      {cell}
-                    </Link>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-4">
-            <Legend />
-          </div>
-        </div>
-
-        {/* Jump back in — only when something is actually half-done. */}
-        {unfinished && unfinished.length > 0 && (
-          <div className="mt-7 px-5 lg:px-0">
-            <div className="rule-strong-t pt-3">
-              <span className="strap">Jump back in</span>
+                  {cell}
+                </Link>
+              )}
             </div>
-            <div className="mt-1">
-              {unfinished.map((entry, i) => {
-                const game = GAMES[entry.gameId];
-                return (
-                  <div
-                    key={`${entry.gameId}:${entry.date}`}
-                    className="flex items-center gap-3.5 py-3.5"
-                    style={{ borderTop: i === 0 ? undefined : "1px solid var(--hair)" }}
-                  >
-                    <Swatch size={44}>{dayOfMonth(entry.date)}</Swatch>
-                    <div className="min-w-0 flex-1">
-                      <div className="display truncate" style={{ fontSize: 16 }}>
-                        {rowLabel(entry.date, today, game.shortTitle)}
-                      </div>
-                      <div
-                        style={{
-                          marginTop: 3,
-                          fontFamily: "var(--font-ui)",
-                          fontSize: 12,
-                          color: "var(--color-ink-2)",
-                        }}
-                      >
-                        Unfinished · {entry.filled} of {entry.total} {game.progress.unit}
-                      </div>
-                    </div>
-                    <Link
-                      href={`/games/${entry.gameId}/${entry.date}`}
-                      className="btn btn-outline shrink-0"
-                      style={{ height: 34, padding: "0 16px", fontSize: 12 }}
-                    >
-                      Resume
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="mt-7 px-5 lg:hidden">
-          <AdSlot width={300} height={250} note="below the calendar" fullWidth />
-        </div>
+          );
+        })}
       </div>
 
-      <aside className="hidden lg:flex lg:flex-col lg:gap-7">
-        <AdSlot width={300} height={600} />
-        <Newsletter />
-      </aside>
+      <div className="mt-4">
+        <Legend />
+      </div>
     </div>
+
+    {/* Jump back in — only when something is actually half-done. */}
+    {unfinished && unfinished.length > 0 && (
+      <div className="mt-7 px-5 lg:px-0">
+        <div className="rule-strong-t pt-3">
+          <span className="strap">Jump back in</span>
+        </div>
+        <div className="mt-1">
+          {unfinished.map((entry, i) => {
+            const game = GAMES[entry.gameId];
+            return (
+              <div
+                key={`${entry.gameId}:${entry.date}`}
+                className="flex items-center gap-3.5 py-3.5"
+                style={{ borderTop: i === 0 ? undefined : "1px solid var(--hair)" }}
+              >
+                <Swatch size={44}>{dayOfMonth(entry.date)}</Swatch>
+                <div className="min-w-0 flex-1">
+                  <div className="display truncate" style={{ fontSize: 16 }}>
+                    {rowLabel(entry.date, today, game.shortTitle)}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 3,
+                      fontFamily: "var(--font-ui)",
+                      fontSize: 12,
+                      color: "var(--color-ink-2)",
+                    }}
+                  >
+                    Unfinished · {entry.filled} of {entry.total} {game.progress.unit}
+                  </div>
+                </div>
+                <Link
+                  href={`/games/${entry.gameId}/${entry.date}`}
+                  className="btn btn-outline shrink-0"
+                  style={{ height: 34, padding: "0 16px", fontSize: 12 }}
+                >
+                  Resume
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    )}
+
+    {/* Mobile has no rail: the subscribe ask and the ad close the column. */}
+    <div className="mt-7 flex flex-col gap-7 px-5 lg:hidden">
+      <SubscribePrompt />
+      <AdSlot width={300} height={250} note="below the calendar" fullWidth />
+    </div>
+    </PageLayout>
   );
 }
 

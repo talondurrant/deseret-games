@@ -68,19 +68,6 @@ export const SEED_READ_NEXT = [
   { eyebrow: "Magazine", hed: "Inside the making of a crossword" },
 ];
 
-export const NEWSLETTER = {
-  label: "Newsletter",
-  hed: "Puzzles in your inbox, 6 a.m. daily",
-  cta: "Sign up",
-  placeholder: "you@email.com",
-};
-
-export const SPONSOR_STRIP = {
-  label: "Sponsored puzzle strip",
-  hed: '"Presented by" treatment',
-  deck: "One advertiser attached to a week of puzzles, rendered as an editorial strip rather than a banner.",
-};
-
 /** The deseret.com section links in the desktop utility strip. */
 export const SITE_SECTIONS = [
   { label: "News", href: "https://www.deseret.com" },

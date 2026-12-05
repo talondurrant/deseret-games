@@ -6,7 +6,7 @@ import { HelpCircle, User } from "lucide-react";
 import Wordmark from "@/components/ui/Wordmark";
 import { useHelp } from "@/components/providers/AppProviders";
 import { formatDatelineLong, type PuzzleDate } from "@/lib/games/date";
-import { gameList } from "@/lib/games/registry";
+import { SUBSCRIBE_URL } from "@/lib/site";
 import { SITE_SECTIONS } from "@/lib/games/seed";
 import { initialsOf, useReader } from "@/lib/auth/client";
 
@@ -14,28 +14,25 @@ import { initialsOf, useReader } from "@/lib/auth/client";
  * The masthead, in both of its forms.
  *
  * Mobile is the compact lockup with a help icon and an avatar. Desktop adds the
- * deseret.com utility strip above it and a section nav below, and switches that
- * nav between site sections (hub, archive, stats) and game names (play view) —
- * which is what the `2c` and `1b` mocks do respectively.
+ * deseret.com utility strip above it and the section nav below, the same on
+ * every page.
  */
 
-export type NavVariant = "sections" | "games";
-
+/**
+ * Two destinations. The reader's record, account and settings sit behind
+ * their avatar (or "Sign in"), so they don't need nav items of their own.
+ */
 const SECTION_LINKS = [
   { label: "Today", href: "/" },
   { label: "Archive", href: "/archive" },
-  { label: "Stats", href: "/stats" },
-  { label: "You", href: "/you" },
 ];
 
 export default function Masthead({
   today,
-  nav = "sections",
   helpGameId,
   showMobile = true,
 }: {
   today: PuzzleDate;
-  nav?: NavVariant;
   helpGameId?: string;
   /** The play view replaces the mobile masthead with its own nav bar. */
   showMobile?: boolean;
@@ -43,16 +40,11 @@ export default function Masthead({
   const pathname = usePathname();
   const { openHelp } = useHelp();
 
-  const links =
-    nav === "games"
-      ? [
-          ...gameList().map((g) => ({ label: g.shortTitle, href: `/games/${g.id}` })),
-          { label: "Archive", href: "/archive" },
-        ]
-      : SECTION_LINKS;
+  const links = SECTION_LINKS;
 
+  // Playing a game counts as being in Today.
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+    href === "/" ? pathname === "/" || pathname.startsWith("/games") : pathname.startsWith(href);
 
   return (
     <header>
@@ -140,8 +132,8 @@ export default function Masthead({
                 </Link>
               ))}
               <AccountLink />
-              <button
-                type="button"
+              <a
+                href={SUBSCRIBE_URL}
                 className="btn btn-primary"
                 style={{
                   height: 38,
@@ -152,7 +144,7 @@ export default function Masthead({
                 }}
               >
                 Subscribe
-              </button>
+              </a>
             </nav>
           </div>
         </div>
