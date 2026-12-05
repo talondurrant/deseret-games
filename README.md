@@ -84,7 +84,6 @@ dropped and they start the new version fresh.
 | — | `1a` results | Replaces play in place on completion, same URL |
 | `/archive` | `2a` archive | Calendar scoped to one game by the filter chips |
 | `/you` | `2a` stats | Account, the reader's record (KPI quad, solve-time chart, by-game list), settings. Reached from the profile button, not the nav |
-| `/stats` | — | Permanent redirect to `/you` |
 | `/sign-in`, `/sign-up` | — | `?next=` returns the reader where they were |
 | `/admin`, `/admin/[game]`, `/admin/[game]/[date]` | — | Puzzle authoring; admins only |
 
