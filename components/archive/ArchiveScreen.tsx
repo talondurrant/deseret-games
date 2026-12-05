@@ -9,8 +9,7 @@ import Newsletter from "@/components/ui/Newsletter";
 import { Swatch } from "@/components/ui/Placeholder";
 import { dayCellStyle, Legend } from "@/components/ui/DayCell";
 import { gameList, GAMES } from "@/lib/games/registry";
-import { dayStatus, useAllHistories, usePlayPeeks } from "@/lib/games/record";
-import { SEED_JUMP_BACK_IN } from "@/lib/games/seed";
+import { dayStatus, useAllHistories, useUnfinished } from "@/lib/games/record";
 import {
   addMonths,
   dayOfMonth,
@@ -23,9 +22,6 @@ import {
   weekdayIndex,
   type PuzzleDate,
 } from "@/lib/games/date";
-
-/** Seeded "Jump back in" rows, limited to games that are actually installed. */
-const JUMP_BACK_IN = SEED_JUMP_BACK_IN.filter((entry) => entry.gameId in GAMES);
 
 /**
  * `2a` archive. The calendar is scoped to one game at a time by the filter
@@ -50,7 +46,7 @@ export default function ArchiveScreen({ today }: { today: PuzzleDate }) {
   const atCurrentMonth = startOfMonth(today) === monthAnchor;
   const atFirstMonth = startOfMonth(config.archiveStart) === monthAnchor;
 
-  const peeks = usePlayPeeks(JUMP_BACK_IN);
+  const unfinished = useUnfinished(3);
 
   return (
     <div className="mx-auto w-full max-w-[520px] pb-8 lg:grid lg:max-w-[1280px] lg:grid-cols-[1fr_300px] lg:gap-7 lg:p-7">
@@ -174,54 +170,50 @@ export default function ArchiveScreen({ today }: { today: PuzzleDate }) {
           </div>
         </div>
 
-        {/* Jump back in */}
-        <div className="mt-7 px-5 lg:px-0">
-          <div className="rule-strong-t pt-3">
-            <span className="strap">Jump back in</span>
-          </div>
-          <div className="mt-1">
-            {JUMP_BACK_IN.map((entry, i) => {
-              const game = GAMES[entry.gameId];
-              const peek = peeks[`${entry.gameId}:${entry.date}`];
-              const filled = peek?.filled ?? entry.filled ?? 0;
-              const started = filled > 0;
-
-              return (
-                <div
-                  key={`${entry.gameId}:${entry.date}`}
-                  className="flex items-center gap-3.5 py-3.5"
-                  style={{ borderTop: i === 0 ? undefined : "1px solid var(--hair)" }}
-                >
-                  <Swatch size={44}>{dayOfMonth(entry.date)}</Swatch>
-                  <div className="min-w-0 flex-1">
-                    <div className="display truncate" style={{ fontSize: 16 }}>
-                      {rowLabel(entry.date, today, game.shortTitle)}
-                    </div>
-                    <div
-                      style={{
-                        marginTop: 3,
-                        fontFamily: "var(--font-ui)",
-                        fontSize: 12,
-                        color: "var(--color-ink-2)",
-                      }}
-                    >
-                      {started
-                        ? `Unfinished · ${filled} of ${game.progress.total} ${game.progress.unit}`
-                        : "Not started"}
-                    </div>
-                  </div>
-                  <Link
-                    href={`/games/${entry.gameId}/${entry.date}`}
-                    className="btn btn-outline shrink-0"
-                    style={{ height: 34, padding: "0 16px", fontSize: 12 }}
+        {/* Jump back in — only when something is actually half-done. */}
+        {unfinished && unfinished.length > 0 && (
+          <div className="mt-7 px-5 lg:px-0">
+            <div className="rule-strong-t pt-3">
+              <span className="strap">Jump back in</span>
+            </div>
+            <div className="mt-1">
+              {unfinished.map((entry, i) => {
+                const game = GAMES[entry.gameId];
+                return (
+                  <div
+                    key={`${entry.gameId}:${entry.date}`}
+                    className="flex items-center gap-3.5 py-3.5"
+                    style={{ borderTop: i === 0 ? undefined : "1px solid var(--hair)" }}
                   >
-                    {started ? "Resume" : "Play"}
-                  </Link>
-                </div>
-              );
-            })}
+                    <Swatch size={44}>{dayOfMonth(entry.date)}</Swatch>
+                    <div className="min-w-0 flex-1">
+                      <div className="display truncate" style={{ fontSize: 16 }}>
+                        {rowLabel(entry.date, today, game.shortTitle)}
+                      </div>
+                      <div
+                        style={{
+                          marginTop: 3,
+                          fontFamily: "var(--font-ui)",
+                          fontSize: 12,
+                          color: "var(--color-ink-2)",
+                        }}
+                      >
+                        Unfinished · {entry.filled} of {entry.total} {game.progress.unit}
+                      </div>
+                    </div>
+                    <Link
+                      href={`/games/${entry.gameId}/${entry.date}`}
+                      className="btn btn-outline shrink-0"
+                      style={{ height: 34, padding: "0 16px", fontSize: 12 }}
+                    >
+                      Resume
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="mt-7 px-5 lg:hidden">
           <AdSlot width={300} height={250} note="below the calendar" fullWidth />
@@ -243,6 +235,7 @@ export default function ArchiveScreen({ today }: { today: PuzzleDate }) {
  */
 function rowLabel(date: PuzzleDate, today: PuzzleDate, game: string): string {
   const age = daysBetween(date, today);
+  if (age === 0) return `Today's ${game}`;
   if (age === 1) return `Yesterday's ${game}`;
   if (age > 1 && age < 7) return `${formatWeekday(date)}'s ${game}`;
   return `${formatShortDate(date)} ${game}`;

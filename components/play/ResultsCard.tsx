@@ -8,7 +8,7 @@ import { usePlay, usePlayRuntime } from "@/lib/games/playStore";
 import { useAggregateStats } from "@/lib/games/record";
 import { useHubModel } from "@/components/hub/useHubModel";
 import { formatClock } from "@/lib/games/format";
-import { SEED_PERCENTILE, SEED_READ_NEXT } from "@/lib/games/seed";
+import { SEED_READ_NEXT } from "@/lib/games/seed";
 import type { GameConfig } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
 
@@ -44,10 +44,10 @@ export default function ResultsCard({
     () => rules.summary?.(board, puzzle, { won, elapsedMs, moveCount }) ?? {},
     [rules, board, puzzle, won, elapsedMs, moveCount],
   );
-  // Time and Streak always; then the game's own stats, else the percentile.
+  // Time and Streak always; then the game's own stats, else the move count.
   const extraStats = summary.stats?.length
     ? summary.stats.slice(0, 2)
-    : [{ label: "Today", value: SEED_PERCENTILE.today }];
+    : [{ label: "Moves", value: String(moveCount) }];
   // The secondary CTA routes to the next unplayed game of the day.
   const next = all.find((g) => g.config.id !== config.id && g.status !== "solved");
 

@@ -1,30 +1,32 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { get as idbGet } from "idb-keyval";
-import { getProfileStore, type ProfileState } from "./profileStore";
+import { get as idbGet, keys as idbKeys } from "idb-keyval";
+import { getProfileStore, streaksFrom, type ProfileState } from "./profileStore";
 import { playKey } from "./storage";
-import { GAME_ORDER, GAMES } from "./registry";
+import { FEATURED_GAME_ID, GAME_ORDER, GAMES } from "./registry";
+import { DEMO_HISTORY, demoHistory } from "./seed";
 import {
-  SEED_BY_GAME,
-  SEED_STATS,
-  seedDayStatus,
-  seedSolveMs,
+  recentSolves,
+  solvedDays,
+  streaks,
+  summarizeGame,
   type DayStatus,
-} from "./seed";
-import { addDays, weekdayIndex, type PuzzleDate } from "./date";
+  type GameSummary,
+} from "./stats";
+import { addDays, currentPuzzleDate, weekdayIndex, type PuzzleDate } from "./date";
 
 /**
- * The reader's record, as the views need it: seeded history with live local
- * play merged on top.
+ * The reader's record, as the views need it. Every number on the hub, stats,
+ * archive and results screens comes from here, and everything here comes from
+ * the profile stores — this browser's play, plus the account's once synced.
  *
- * Everything here renders seed-only until the profile stores report `hydrated`,
- * which is what keeps the server render and the first client render identical.
- * Once IndexedDB has been read, anything actually solved in this browser
- * overrides the fixture.
+ * Until the stores report `hydrated`, histories read as empty, which keeps the
+ * server render and the first client render identical.
  */
 
 export type GameHistory = ProfileState;
+export type { DayStatus } from "./stats";
 
 const UNHYDRATED: GameHistory = {
   history: {},
@@ -45,6 +47,16 @@ function subscribeAll(onChange: () => void): () => void {
 }
 
 /**
+ * With the demo flag on, the fixture history sits underneath the real one:
+ * anything actually played wins, and streaks are recomputed over the union.
+ */
+function withDemo(gameId: string, state: GameHistory): GameHistory {
+  if (!DEMO_HISTORY || !state.hydrated) return state;
+  const history = { ...demoHistory(gameId, currentPuzzleDate()), ...state.history };
+  return { ...state, history, ...streaksFrom(history) };
+}
+
+/**
  * Rebuilt only when some store's state object changes, so the snapshot's
  * identity is stable between updates and downstream memos actually memoize.
  */
@@ -55,7 +67,7 @@ function snapshotAll(): Record<string, GameHistory> {
   if (cached && states.every((state, i) => state === cached!.states[i])) return cached.value;
   cached = {
     states,
-    value: Object.fromEntries(GAME_ORDER.map((id, i) => [id, states[i]])),
+    value: Object.fromEntries(GAME_ORDER.map((id, i) => [id, withDemo(id, states[i])])),
   };
   return cached.value;
 }
@@ -65,10 +77,7 @@ export function useAllHistories(): Record<string, GameHistory> {
   return useSyncExternalStore(subscribeAll, snapshotAll, () => SERVER_SNAPSHOT);
 }
 
-/**
- * Status of one game on one date. A live record always wins over the fixture;
- * today's cell keeps its `today` styling whether or not it has been solved.
- */
+/** Status of one game on one date, for the archive calendar. */
 export function dayStatus(
   gameId: string,
   date: PuzzleDate,
@@ -76,89 +85,73 @@ export function dayStatus(
   record: GameHistory | undefined,
 ): DayStatus {
   if (date > today) return "future";
-  const live = record?.hydrated ? record.history[date] : undefined;
   if (date === today) return "today";
-  if (live) return live.won ? "solved" : "missed";
-  return seedDayStatus(gameId, date, today);
-}
-
-/** Solve time for a date, live if we have it, seeded otherwise. */
-export function solveMs(
-  gameId: string,
-  date: PuzzleDate,
-  record: GameHistory | undefined,
-): number | null {
-  const live = record?.hydrated ? record.history[date] : undefined;
-  if (live) return live.won ? live.elapsedMs : null;
-  return seedDayStatus(gameId, date, date) === "solved" ? seedSolveMs(gameId, date) : null;
+  if (date < GAMES[gameId].archiveStart) return "none";
+  const played = record?.history[date];
+  if (played) return played.won ? "solved" : "missed";
+  return "open";
 }
 
 export interface AggregateStats {
   currentStreak: number;
   bestStreak: number;
   totalSolved: number;
-  completionRate: number;
+  /** Solved ÷ played, as a whole percent; null before anything is played. */
+  completionRate: number | null;
   /** How many of today's games are done — the hub's "1 of 5 solved". */
   solvedToday: number;
   totalToday: number;
 }
 
-/**
- * The hub meta and the stats KPI quad. The seeded streak runs through
- * yesterday, so solving anything today extends it by one — which is why the
- * mock's hub reads "Streak 12" and its results card reads 13.
- */
+/** The hub meta, the hub record panel, the stats KPI quad. */
 export function useAggregateStats(today: PuzzleDate): AggregateStats {
   const records = useAllHistories();
 
   return useMemo(() => {
-    let liveWins = 0;
-    let solvedToday = 0;
+    const histories = Object.fromEntries(GAME_ORDER.map((id) => [id, records[id].history]));
+    const days = solvedDays(histories);
+    const { current, best } = streaks(days, today);
 
+    let played = 0;
+    let solved = 0;
+    let solvedToday = 0;
     for (const id of GAME_ORDER) {
-      const record = records[id];
-      if (!record.hydrated) continue;
-      for (const [date, day] of Object.entries(record.history)) {
-        if (!day.won) continue;
-        liveWins += 1;
-        if (date === today) solvedToday += 1;
-      }
+      const summary = summarizeGame(histories[id]);
+      played += summary.played;
+      solved += summary.solved;
+      if (histories[id][today]?.won) solvedToday += 1;
     }
 
-    const currentStreak = SEED_STATS.currentStreak + (solvedToday > 0 ? 1 : 0);
-
     return {
-      currentStreak,
-      bestStreak: Math.max(SEED_STATS.bestStreak, currentStreak),
-      totalSolved: SEED_STATS.totalSolved + liveWins,
-      // Completion needs a denominator only the API has; the fixture stands.
-      completionRate: SEED_STATS.completionRate,
+      currentStreak: current,
+      bestStreak: best,
+      totalSolved: solved,
+      completionRate: played ? Math.round((solved / played) * 100) : null,
       solvedToday,
       totalToday: GAME_ORDER.length,
     };
   }, [records, today]);
 }
 
-/** Per-game "played / meta" rows for the stats screen. */
-export function useByGame(): Array<{ id: string; played: number; meta: string }> {
+/** Per-game summaries for the stats screen's "By game" list. */
+export function useByGame(): Array<{ id: string } & GameSummary> {
   const records = useAllHistories();
-
   return useMemo(
-    () =>
-      GAME_ORDER.map((id) => {
-        const seed = SEED_BY_GAME[id] ?? { played: 0, meta: "not played yet" };
-        const record = records[id];
-        const liveWins = record.hydrated
-          ? Object.values(record.history).filter((d) => d.won).length
-          : 0;
-        const played = seed.played + liveWins;
-        return {
-          id,
-          played,
-          meta: played === 0 ? "not played yet" : seed.meta,
-        };
-      }),
+    () => GAME_ORDER.map((id) => ({ id, ...summarizeGame(records[id].history) })),
     [records],
+  );
+}
+
+/** The featured game's latest solves, for the stats chart. */
+export function useSolveChart(limit = 12) {
+  const records = useAllHistories();
+  return useMemo(
+    () => ({
+      gameId: FEATURED_GAME_ID,
+      bars: recentSolves(records[FEATURED_GAME_ID].history, limit),
+      summary: summarizeGame(records[FEATURED_GAME_ID].history),
+    }),
+    [records, limit],
   );
 }
 
@@ -183,16 +176,9 @@ export function useWeek(today: PuzzleDate): WeekDay[] {
 
     return Array.from({ length: 7 }, (_, i) => {
       const date = addDays(monday, i);
-      const solved = GAME_ORDER.some((id) => {
-        const record = records[id];
-        const live = record.hydrated ? record.history[date] : undefined;
-        if (live) return live.won;
-        return date < today && seedDayStatus(id, date, today) === "solved";
-      });
-
+      const solved = GAME_ORDER.some((id) => records[id].history[date]?.won);
       const status: DayStatus =
         date > today ? "future" : date === today ? "today" : solved ? "solved" : "missed";
-
       return { date, solved, status };
     });
   }, [records, today]);
@@ -269,4 +255,46 @@ export function usePlayPeeks(
   }, [key]);
 
   return peeks;
+}
+
+export interface Unfinished {
+  gameId: string;
+  date: PuzzleDate;
+  filled: number;
+  total: number;
+}
+
+/**
+ * Puzzles started in this browser and not finished, newest first — the
+ * archive's "Jump back in". Read from the saved play sessions themselves.
+ */
+export function useUnfinished(limit = 3): Unfinished[] | null {
+  const [rows, setRows] = useState<Unfinished[] | null>(null);
+
+  useEffect(() => {
+    if (typeof indexedDB === "undefined") return;
+    let cancelled = false;
+    void (async () => {
+      const all: IDBValidKey[] = await idbKeys().catch(() => []);
+      const keys = all.filter(
+        (k): k is string => typeof k === "string" && k.startsWith("play:"),
+      );
+      const found: Unfinished[] = [];
+      for (const key of keys) {
+        const [, gameId, date] = key.split(":");
+        if (!GAMES[gameId] || !date) continue;
+        const peek = await peekPlay(gameId, date);
+        if (peek?.status === "playing" && peek.filled > 0) {
+          found.push({ gameId, date, filled: peek.filled, total: peek.total });
+        }
+      }
+      found.sort((a, b) => (a.date < b.date ? 1 : -1));
+      if (!cancelled) setRows(found.slice(0, limit));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [limit]);
+
+  return rows;
 }

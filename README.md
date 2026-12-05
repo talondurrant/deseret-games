@@ -106,8 +106,9 @@ lib/games/
   profileStore.ts Per-game streak and history
   registry.ts     Reads games/index.ts: configs, modules, order, cover-card fills
   puzzles.ts      Payload source — the module's sample puzzle until the database lands
-  seed.ts         Seeded reader history, so the screens carry the mocks' weight of history
-  record.ts       Seed + live local play, merged; the hooks every screen reads
+  stats.ts        Streaks, totals, per-game summaries — pure functions over history
+  record.ts       The hooks every screen reads: histories, stats, week, unfinished
+  seed.ts         Editorial placeholders + the optional demo history
 components/
   chrome/         Masthead (mobile + desktop), tab bar, footer, shell
   ui/             Cover card, section head, ad slot, day cell, help sheet, placeholders
@@ -145,9 +146,11 @@ lays out correctly with any number of games, including one.
 - **Play → results → next game.** Solve state, elapsed time, and move count
   persist to IndexedDB per game per day, survive a reload, resume from the
   archive, and pause when the tab is hidden.
-- **Streaks and stats move.** Solving today's puzzle extends the streak, bumps
-  the solved count, marks the archive and week strip, and replaces the final bar
-  of the solve-time chart with your real time.
+- **Stats are the reader's own.** Streak (consecutive days with a solve), best
+  streak, solved count, completion, the solve-time chart, the per-game list, the
+  week strip, the archive calendar and "Jump back in" all come from real play —
+  this browser's, plus the account's once signed in. A first-time reader sees
+  zeros and invitations.
 - **Ad-free rendering** as a first-class layout: the `Show ads` switch on `/you`
   removes every slot rather than blanking it.
 - Desktop keyboard (Return submits, Space shuffles), the how-to-play sheet
@@ -159,9 +162,11 @@ lays out correctly with any number of games, including one.
 - **The games.** Every installed game runs `games/placeholder`: a submit fills an
   eighth of the puzzle, so each reaches its results card in eight moves.
 - **Game art, photo thumbnails, ad creatives.** Gray-1 placeholders, as drawn.
-- **Reader data.** `seed.ts` is a fixture standing in for the archive/stats API.
-  `SEED_USER` is not auth, and `access: 'metered'` on the Crossword does not gate
-  anything yet.
+- **Demo history.** Set `NEXT_PUBLIC_DEMO_HISTORY=1` to layer a fixture history
+  under the real one (12-day streak, ~six months of solves), anchored to today,
+  for walkthroughs. It is display-only: it never syncs to an account.
+- **Statewide comparisons** ("faster than 92% of readers") are gone until there
+  is real data behind them. `access: 'metered'` does not gate anything yet.
 - **Puzzle payloads.** `fetchPuzzle` serves the published row from Neon, and
   falls back to the module's `samplePuzzle` (placeholder games only).
 
@@ -185,9 +190,8 @@ makes; each is cheap to reverse.
 - **The solve-time chart plots speed against the median**, not against the
   fastest time — scaling off the fastest lets one freak solve flatten every other
   bar, which a quick click-through produces immediately.
-- **Crossword sits at zero seeded plays.** The `2a` mock's "By game" list omits
-  it, and zero keeps the mock's 218 total honest while reading correctly for a
-  metered game.
+- **Crossword has no demo history.** The `2a` mock's "By game" list omits it,
+  which reads correctly for a metered game.
 - **Light-only.** The Deseret News editorial system has no dark palette, so
   `globals.css` defines no dark mode.
 - **"Your week" and the week strip are computed from real dates**, so they show

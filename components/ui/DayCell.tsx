@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
-import type { DayStatus } from "@/lib/games/seed";
+import type { DayStatus } from "@/lib/games/stats";
 
 /**
- * One day in a calendar or week strip. Four states, and they are the same four
+ * One day in a calendar or week strip. The states mean the same thing
  * everywhere they appear — the archive calendar, the desktop week strip, and
  * the hub's "Your week" all read from this table.
  */
@@ -30,6 +30,14 @@ export function dayCellStyle(status: DayStatus): CSSProperties {
         fontWeight: 400,
         fontSize: 12,
       };
+    case "open":
+      // In the archive and not played yet: quiet, but clearly a live link.
+      return {
+        border: "1px solid var(--hair-22)",
+        color: "var(--color-ink)",
+        fontWeight: 400,
+        fontSize: 12,
+      };
     case "future":
     case "none":
     default:
@@ -45,6 +53,7 @@ export function dayCellStyle(status: DayStatus): CSSProperties {
 export const DAY_LEGEND: Array<{ status: DayStatus; label: string }> = [
   { status: "solved", label: "Solved" },
   { status: "missed", label: "Missed" },
+  { status: "open", label: "Not played" },
   { status: "today", label: "Today" },
 ];
 

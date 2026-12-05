@@ -1,154 +1,72 @@
-import { addDays, daysBetween, type PuzzleDate } from "./date";
+import { addDays, daysBetween, weekdayIndex, type PuzzleDate } from "./date";
 import { parseClock } from "./format";
+import type { DayRecord } from "./profileStore";
 
 /**
- * Seeded reader data.
+ * Fixtures: editorial placeholders the design needs (newsletter, sponsor
+ * strip, read-next) and an optional demo history.
  *
- * In production every number here arrives from an API: today's puzzle manifest,
- * archive status per date range, user stats. In the prototype it is a fixture,
- * so the screens carry the same weight of history the mocks show rather than
- * looking like a fresh install. Live local play is layered on top of it —
- * see `record.ts` — so anything you actually solve moves the real numbers.
- *
- * Figures are taken from the `2a` stats mock. Crossword is the one game the
- * mock's "By game" list omits; it sits at zero plays here, which keeps the
- * mock's 218 total honest and reads correctly for a metered game.
+ * Reader stats are always computed from real history (`stats.ts`). With
+ * `NEXT_PUBLIC_DEMO_HISTORY=1`, `demoHistory` is layered underneath it, so the
+ * screens carry the mocks' weight of history for a walkthrough — and anything
+ * the reader actually plays still wins.
  */
 
-/** Seeded history starts here; before this date the reader has no record. */
-export const SEED_START: PuzzleDate = "2026-06-01";
+export const DEMO_HISTORY = process.env.NEXT_PUBLIC_DEMO_HISTORY === "1";
 
-/** Days the reader missed, per game. Everything else in range was solved. */
-const SEED_MISSED: Record<string, PuzzleDate[]> = {
-  beehive: [
-    "2026-06-07",
-    "2026-06-23",
-    "2026-07-05",
-    "2026-07-19",
-    "2026-08-04",
-    "2026-08-10",
-    "2026-08-14",
-    "2026-08-21",
-  ],
-  mini: ["2026-06-14", "2026-07-02", "2026-07-27", "2026-08-06", "2026-08-19"],
-  sudoku: ["2026-06-03", "2026-06-17", "2026-07-08", "2026-07-22", "2026-08-11"],
-  trivia: ["2026-07-13", "2026-08-17"],
-  // Metered, and the reader has not subscribed — no seeded plays at all.
-  crossword: [],
-};
-
-/** Games with no seeded history. Their archive reads empty until played. */
-const SEED_UNPLAYED = new Set(["crossword"]);
-
-export type DayStatus = "solved" | "missed" | "today" | "future" | "none";
+/** How far back the demo reader's history goes. */
+const DEMO_DAYS = 180;
 
 /**
- * Seeded status for one game on one date, before live records are merged.
- * `none` means the date falls outside the reader's history entirely.
+ * Days ago on which the demo reader played nothing at all. They shape the
+ * section streak: 12 running now, a best of 41 — the mocks' figures — and they
+ * are relative to today, so the demo reads the same whenever it's shown.
  */
-export function seedDayStatus(
-  gameId: string,
-  date: PuzzleDate,
-  today: PuzzleDate,
-): DayStatus {
-  if (date > today) return "future";
-  if (date === today) return "today";
-  if (date < SEED_START) return "none";
-  // Games the fixture doesn't know have no seeded history.
-  if (!(gameId in SEED_MISSED)) return "none";
-  if (SEED_UNPLAYED.has(gameId)) return "missed";
-  // Utah Trivia is weekly — it only publishes on Mondays.
-  if (gameId === "trivia" && daysBetween("2026-06-01", date) % 7 !== 0) return "none";
-  return SEED_MISSED[gameId]?.includes(date) ? "missed" : "solved";
-}
+const DEMO_DAYS_OFF = [13, 55, 97, 140];
 
-/** Seeded solve time, so archive rows and stats rows have something to show. */
-export function seedSolveMs(gameId: string, date: PuzzleDate): number {
-  const base = SEED_AVERAGE_MS[gameId] ?? 200_000;
-  // Deterministic ±25% wobble from the date, so the same day always matches.
-  const n = daysBetween(SEED_START, date);
-  const wobble = 1 + (((n * 37) % 50) - 25) / 100;
-  return Math.round(base * wobble);
-}
-
-export const SEED_AVERAGE_MS: Record<string, number> = {
-  beehive: parseClock("3:24"),
-  mini: parseClock("1:51"),
-  crossword: parseClock("16:20"),
-  sudoku: parseClock("7:12"),
-  trivia: parseClock("2:40"),
+/** Days ago each game was skipped on its own, on top of the days off. */
+const DEMO_SKIPPED: Record<string, number[]> = {
+  beehive: [3, 21, 34, 48, 77, 90, 118, 150],
+  mini: [5, 9, 40, 66, 103, 131],
+  sudoku: [2, 7, 18, 29, 61, 84, 112, 160],
+  trivia: [35, 91],
 };
 
-/** The KPI quad on the stats screen, and the hub's streak meta. */
-export const SEED_STATS = {
-  currentStreak: 12,
-  bestStreak: 41,
-  totalSolved: 218,
-  completionRate: 94,
+const DEMO_AVERAGE: Record<string, string> = {
+  beehive: "3:24",
+  mini: "1:51",
+  sudoku: "7:12",
+  trivia: "2:40",
 };
-
-/** The "By game" list. `score` replaces a time for games that are scored. */
-export const SEED_BY_GAME: Record<string, { played: number; meta: string }> = {
-  beehive: { played: 98, meta: "avg 3:24" },
-  mini: { played: 76, meta: "avg 1:51" },
-  crossword: { played: 0, meta: "not played yet" },
-  sudoku: { played: 31, meta: "avg 7:12" },
-  trivia: { played: 13, meta: "4.1 / 5" },
-};
-
 
 /**
- * The solve-time chart. Height is plotted as speed rather than duration, so a
- * faster solve is a taller bar and the personal best is the tallest — which is
- * how the mock reads it.
+ * A plausible record for one game, up to yesterday. Games the fixture doesn't
+ * know (and the Crossword, left unplayed on purpose) get none. Utah Trivia is
+ * weekly, so it only has Mondays.
  */
-export const SEED_CHART = {
-  rangeLabel: "Last 30 days",
-  startLabel: "Jul 26",
-  bars: [
-    "3:10",
-    "3:55",
-    "3:20",
-    "4:10",
-    "2:55",
-    "4:20",
-    "1:58",
-    "3:35",
-    "3:05",
-    "3:50",
-    "2:40",
-    "3:08",
-  ].map(parseClock),
-  personalBestIndex: 6,
-  personalBest: "1:58",
-};
+export function demoHistory(gameId: string, today: PuzzleDate): Record<PuzzleDate, DayRecord> {
+  const skipped = DEMO_SKIPPED[gameId];
+  if (!skipped) return {};
+  const base = parseClock(DEMO_AVERAGE[gameId]);
+  const history: Record<PuzzleDate, DayRecord> = {};
 
-/** Percentile shown on the results card and the statewide callout. */
-export const SEED_PERCENTILE = { today: "Top 8%", statewide: 92 };
-
-/** Rows for "Jump back in" on the archive screen. */
-export const SEED_JUMP_BACK_IN: Array<{
-  gameId: string;
-  date: PuzzleDate;
-  filled?: number;
-}> = [
-  { gameId: "beehive", date: "2026-08-21", filled: 9 },
-  { gameId: "crossword", date: "2026-08-14" },
-];
+  for (let ago = DEMO_DAYS; ago >= 1; ago--) {
+    const date = addDays(today, -ago);
+    if (gameId === "trivia" && weekdayIndex(date) !== 1) continue;
+    if (DEMO_DAYS_OFF.includes(ago) || skipped.includes(ago)) continue;
+    // Deterministic ±25% wobble from the date, so the same day always matches.
+    const n = daysBetween("2026-01-01", date);
+    const wobble = 1 + (((n * 37) % 50) - 25) / 100;
+    history[date] = { won: true, elapsedMs: Math.round(base * wobble), moveCount: 8 };
+  }
+  return history;
+}
 
 /** "Read next" on the results card — editorial, not games. */
 export const SEED_READ_NEXT = [
   { eyebrow: "Utah", hed: "The words Utahns look up most" },
   { eyebrow: "Magazine", hed: "Inside the making of a crossword" },
 ];
-
-export const SEED_USER = {
-  signedIn: true,
-  initials: "JM",
-  name: "Jordan M.",
-  subscriber: false,
-  freePuzzlesRemaining: 3,
-};
 
 export const NEWSLETTER = {
   label: "Newsletter",
@@ -178,5 +96,3 @@ export const FOOTER_LINKS = [
   "Subscribe",
 ];
 
-/** Yesterday, for the play view's "Yesterday's answers" hint. */
-export const yesterdayOf = (today: PuzzleDate) => addDays(today, -1);

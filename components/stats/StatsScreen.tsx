@@ -5,35 +5,27 @@ import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
 import Newsletter from "@/components/ui/Newsletter";
 import Bullet from "@/components/ui/Bullet";
-import { FEATURED_GAME_ID, GAMES } from "@/lib/games/registry";
-import { useAggregateStats, useAllHistories, useByGame } from "@/lib/games/record";
+import Link from "next/link";
+import { GAMES } from "@/lib/games/registry";
+import { useAggregateStats, useByGame, useSolveChart } from "@/lib/games/record";
 import { formatShortClock } from "@/lib/games/format";
-import { SEED_CHART, SEED_PERCENTILE } from "@/lib/games/seed";
-import type { PuzzleDate } from "@/lib/games/date";
+import { formatShortDate, type PuzzleDate } from "@/lib/games/date";
 
 /**
- * `2a` stats. Four KPIs, a solve-time chart, a per-game table, and the
- * statewide callout — the same column re-hosted with a rail on desktop.
+ * `2a` stats. Four KPIs, a solve-time chart, a per-game table, and a share
+ * card — the same column re-hosted with a rail on desktop. Every figure is the
+ * reader's own; a first-time reader sees zeros and invitations, not a fixture.
  */
 export default function StatsScreen({ today }: { today: PuzzleDate }) {
   const stats = useAggregateStats(today);
   const byGame = useByGame();
-  const histories = useAllHistories();
+  const chart = useSolveChart(12);
   const [shared, setShared] = useState(false);
 
-  const chartGame = GAMES[FEATURED_GAME_ID];
-  const record = histories[FEATURED_GAME_ID];
-
-  // If today's featured puzzle has been solved in this browser, the final bar
-  // is the reader's real time rather than the fixture's.
-  const bars = useMemo(() => {
-    const live = record?.hydrated ? record.history[today] : undefined;
-    if (!live?.won) return SEED_CHART.bars;
-    return [...SEED_CHART.bars.slice(0, -1), live.elapsedMs];
-  }, [record, today]);
-
-  const fastest = Math.min(...bars);
-  const todayMs = bars[bars.length - 1];
+  const chartGame = GAMES[chart.gameId];
+  const bars = useMemo(() => chart.bars.map((b) => b.ms), [chart.bars]);
+  const fastest = bars.length ? Math.min(...bars) : 0;
+  const latest = chart.bars[chart.bars.length - 1];
 
   /**
    * Bar height is plotted as speed against the median, not against the fastest
@@ -41,12 +33,12 @@ export default function StatsScreen({ today }: { today: PuzzleDate }) {
    * to the floor — which is exactly what a quick click-through produces. The
    * median holds the shape of the distribution and outliers just saturate.
    */
-  const median = [...bars].sort((a, b) => a - b)[Math.floor(bars.length / 2)];
+  const median = [...bars].sort((a, b) => a - b)[Math.floor(bars.length / 2)] ?? 1;
   const barHeight = (ms: number) =>
     Math.min(100, Math.max(18, Math.round((median / ms) * 58)));
 
   const share = async () => {
-    const summary = `Deseret News Games — streak ${stats.currentStreak}, ${stats.totalSolved} puzzles solved, ${stats.completionRate}% completion`;
+    const summary = `Deseret News Games — streak ${stats.currentStreak}, ${stats.totalSolved} puzzles solved`;
     try {
       if (navigator.share) await navigator.share({ text: summary });
       else await navigator.clipboard.writeText(summary);
@@ -69,7 +61,7 @@ export default function StatsScreen({ today }: { today: PuzzleDate }) {
             [String(stats.currentStreak), "Current streak"],
             [String(stats.bestStreak), "Best streak"],
             [String(stats.totalSolved), "Puzzles solved"],
-            [`${stats.completionRate}%`, "Completion"],
+            [stats.completionRate === null ? "—" : `${stats.completionRate}%`, "Completion"],
           ].map(([value, label]) => (
             <div
               key={label}
@@ -107,49 +99,67 @@ export default function StatsScreen({ today }: { today: PuzzleDate }) {
                 color: "var(--color-ink-2)",
               }}
             >
-              {SEED_CHART.rangeLabel}
+              {bars.length ? `Last ${bars.length} ${bars.length === 1 ? "solve" : "solves"}` : ""}
             </span>
           </div>
 
-          <div className="mt-5 flex items-end gap-[5px]" style={{ height: 120 }}>
-            {bars.map((ms, i) => {
-              const last = i === bars.length - 1;
-              const best = ms === fastest;
-              const height = barHeight(ms);
-              return (
-                <div
-                  key={i}
-                  className="flex-1"
-                  title={formatShortClock(ms)}
-                  style={{
-                    height: `${height}%`,
-                    background: last
-                      ? "var(--color-accent)"
-                      : best
-                        ? "var(--color-ink)"
-                        : "var(--color-tint)",
-                    border: last || best ? "none" : "1px solid rgba(0,0,0,.1)",
-                  }}
-                />
-              );
-            })}
-          </div>
+          {bars.length === 0 ? (
+            <p className="deck mt-4" style={{ fontSize: 14 }}>
+              Your {chartGame.shortTitle} times show up here once you&rsquo;ve solved one.{" "}
+              <Link href={`/games/${chartGame.id}`} className="underline">
+                Play today&rsquo;s
+              </Link>
+            </p>
+          ) : (
+            <>
+            <div className="mt-5 flex items-end gap-[5px]" style={{ height: 120 }}>
+              {bars.map((ms, i) => {
+                // The yellow bar is today's solve, when there is one.
+                const last = i === bars.length - 1 && latest?.date === today;
+                const best = ms === fastest;
+                const height = barHeight(ms);
+                return (
+                  <div
+                    key={i}
+                    className="flex-1"
+                    title={formatShortClock(ms)}
+                    style={{
+                      height: `${height}%`,
+                      background: last
+                        ? "var(--color-accent)"
+                        : best
+                          ? "var(--color-ink)"
+                          : "var(--color-tint)",
+                      border: last || best ? "none" : "1px solid rgba(0,0,0,.1)",
+                    // A short history shouldn't stretch into slabs.
+                    maxWidth: 40,
+                    }}
+                  />
+                );
+              })}
+            </div>
 
-          <div
-            className="mt-2 flex items-baseline justify-between"
-            style={{
-              fontFamily: "var(--font-ui)",
-              fontSize: 11,
-              color: "var(--color-mute)",
-            }}
-          >
-            <span>{SEED_CHART.startLabel}</span>
-            <span>
-              Personal best {formatShortClock(fastest)}
-              <Bullet />
-              today {formatShortClock(todayMs)}
-            </span>
-          </div>
+            <div
+              className="mt-2 flex items-baseline justify-between"
+              style={{
+                fontFamily: "var(--font-ui)",
+                fontSize: 11,
+                color: "var(--color-mute)",
+              }}
+            >
+              <span>{formatShortDate(chart.bars[0].date)}</span>
+              <span>
+                Personal best {formatShortClock(fastest)}
+                {latest?.date === today && (
+                  <>
+                    <Bullet />
+                    today {formatShortClock(latest.ms)}
+                  </>
+                )}
+              </span>
+            </div>
+            </>
+          )}
         </div>
 
         {/* By game */}
@@ -158,7 +168,7 @@ export default function StatsScreen({ today }: { today: PuzzleDate }) {
             <span className="strap">By game</span>
           </div>
           <div className="mt-1">
-            {byGame.map(({ id, played, meta }, i) => (
+            {byGame.map(({ id, played, solved, averageMs }, i) => (
               <div
                 key={id}
                 className="flex items-baseline justify-between gap-4 py-3.5"
@@ -176,12 +186,16 @@ export default function StatsScreen({ today }: { today: PuzzleDate }) {
                   }}
                 >
                   {played === 0 ? (
-                    meta
+                    "Not played yet"
                   ) : (
                     <>
-                      {played} played
-                      <Bullet />
-                      {meta}
+                      {solved} solved
+                      {averageMs !== null && (
+                        <>
+                          <Bullet />
+                          avg {formatShortClock(averageMs)}
+                        </>
+                      )}
                     </>
                   )}
                 </span>
@@ -194,23 +208,40 @@ export default function StatsScreen({ today }: { today: PuzzleDate }) {
         <div className="mt-7 px-5 lg:px-0">
           <div className="bg-tint" style={{ padding: "18px 18px 20px" }}>
             <div className="strap" style={{ fontSize: 10, letterSpacing: "0.16em" }}>
-              Statewide
+              {stats.totalSolved ? "Your record" : "Get started"}
             </div>
             <p
               className="display"
               style={{ marginTop: 8, fontSize: 20, lineHeight: 1.2 }}
             >
-              You solved today&rsquo;s {chartGame.shortTitle} faster than{" "}
-              {SEED_PERCENTILE.statewide}% of Utah readers
+              {stats.totalSolved === 0
+                ? "Solve today\u2019s puzzles to start a streak."
+                : stats.currentStreak > 1
+                  ? `${stats.currentStreak} days running, ${stats.totalSolved} puzzles solved.`
+                  : `${stats.totalSolved} ${stats.totalSolved === 1 ? "puzzle" : "puzzles"} solved. ${
+                      stats.currentStreak === 1
+                        ? "Come back tomorrow to keep your streak going."
+                        : "Solve one today to start a new streak."
+                    }`}
             </p>
-            <button
-              type="button"
-              onClick={share}
-              className="btn btn-primary mt-4 w-full"
-              style={{ height: 44 }}
-            >
-              {shared ? "Copied" : "Share your record"}
-            </button>
+            {stats.totalSolved > 0 ? (
+              <button
+                type="button"
+                onClick={share}
+                className="btn btn-primary mt-4 w-full"
+                style={{ height: 44 }}
+              >
+                {shared ? "Copied" : "Share your record"}
+              </button>
+            ) : (
+              <Link
+                href="/"
+                className="btn btn-primary mt-4 w-full"
+                style={{ height: 44 }}
+              >
+                Today&rsquo;s puzzles
+              </Link>
+            )}
           </div>
         </div>
 

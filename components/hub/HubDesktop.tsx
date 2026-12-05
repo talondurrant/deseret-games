@@ -9,7 +9,7 @@ import Newsletter from "@/components/ui/Newsletter";
 import { Swatch } from "@/components/ui/Placeholder";
 import { dayCellStyle } from "@/components/ui/DayCell";
 import { formatShortClock } from "@/lib/games/format";
-import { SEED_AVERAGE_MS } from "@/lib/games/seed";
+import { useByGame } from "@/lib/games/record";
 import type { PuzzleDate } from "@/lib/games/date";
 import type { useHubModel } from "./useHubModel";
 
@@ -26,6 +26,8 @@ export default function HubDesktop({
   model: ReturnType<typeof useHubModel>;
 }) {
   const { featured, supporting, stats, week } = model;
+  const featuredAverage =
+    useByGame().find((g) => g.id === featured.config.id)?.averageMs ?? null;
 
   return (
     <div className="grid gap-7" style={{ gridTemplateColumns: "1fr 300px" }}>
@@ -147,7 +149,7 @@ export default function HubDesktop({
             <Kpi value={String(stats.currentStreak)} label="Streak" />
             <Kpi value={String(stats.totalSolved)} label="Solved" />
             <Kpi
-              value={formatShortClock(SEED_AVERAGE_MS[featured.config.id] ?? 0)}
+              value={featuredAverage === null ? "—" : formatShortClock(featuredAverage)}
               label="Average"
             />
           </div>
