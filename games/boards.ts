@@ -12,5 +12,7 @@ import type { BoardProps } from "./types";
  * The imports are written out literally so the bundler can split them.
  */
 export const BOARDS: Record<string, ComponentType<BoardProps>> = {
-  placeholder: dynamic(() => import("./placeholder/Board")),
+  hive: dynamic(() => import("./hive/Board")),
+  dance: dynamic(() => import("./dance/Board")),
+  scout: dynamic(() => import("./scout/Board")),
 };

@@ -8,8 +8,8 @@ import type { PuzzleDate } from "./date";
  * The puzzle for a game and date, typed by the game's own module.
  *
  * Published rows in Neon win. With none, the module's `samplePuzzle` stands in
- * (placeholder games define one; real games shouldn't), and otherwise the date
- * has no puzzle. Every payload goes through `parsePuzzle`, so a malformed row
+ * (each game generates one from the date), and otherwise the date has no
+ * puzzle. Every payload goes through `parsePuzzle`, so a malformed row
  * fails loudly here rather than inside a board.
  *
  * One indexed lookup over Neon's HTTP driver per render.

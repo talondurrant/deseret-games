@@ -25,7 +25,7 @@ const CELL: Record<CellState, { label: string; bg: string; fg: string; border: s
   published: { label: "Published", bg: "var(--color-ink)", fg: "#fff", border: "var(--color-ink)" },
   scheduled: { label: "Scheduled", bg: "var(--color-paper)", fg: "var(--color-ink)", border: "var(--color-ink)" },
   draft: { label: "Draft", bg: "var(--color-tint)", fg: "var(--color-ink)", border: "var(--hair-22)" },
-  sample: { label: "Sample", bg: "var(--color-paper)", fg: "var(--color-mute)", border: "var(--hair-14)" },
+  sample: { label: "Generated", bg: "var(--color-paper)", fg: "var(--color-mute)", border: "var(--hair-14)" },
   empty: { label: "Empty", bg: "var(--color-paper)", fg: "var(--color-faint)", border: "var(--hair-14)" },
 };
 

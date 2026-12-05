@@ -24,7 +24,7 @@ interface FillStyle {
 }
 
 const FILLS: Record<CoverFill, FillStyle> = {
-  // Yellow is reserved for the day's headline game — the Beehive, and only it.
+  // Yellow is reserved for the day's headline game, and only it.
   accent: {
     bg: "var(--color-accent)",
     title: "var(--color-true)",
@@ -83,7 +83,7 @@ export default function CoverCard({
 }) {
   const fill = FILLS[config.fill];
   const hero = size === "hero";
-  // Utah Trivia's title drops to 28px to fit above its photo placeholder.
+  // A photo card's title drops to 28px to fit above its photo placeholder.
   const titleSize = hero ? 44 : fill.photo ? 28 : 32;
 
   return (

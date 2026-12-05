@@ -4,9 +4,8 @@ A clickable, navigable prototype of the Deseret News games section — the puzzl
 hub, play, results, archive, and the reader's record — built from the `design_handoff_deseret_games`
 mockups and the engine skeleton in `resources/`.
 
-Every screen the handoff drew is here as a real route with real state. The game
-engine is not: the canvas is the one region the handoff leaves unresolved, so it
-renders a placeholder that still plays.
+Every screen the handoff drew is here as a real route with real state, and the
+section runs three original, bee-themed games: **Hive**, **Dance** and **Scout**.
 
 ```bash
 pnpm install
@@ -33,8 +32,8 @@ current. Neon Auth's tables live in the `neon_auth` schema and are left alone.
 | `puzzles` | One per game per date. `draft` or `published`; `payload` is game-specific JSON checked by the module's `parsePuzzle` |
 | `results` | One finished puzzle per reader per game per date |
 
-Without `DATABASE_URL` the app still runs, serving each placeholder module's
-sample puzzle.
+Without `DATABASE_URL` the app still runs, serving each game's generated puzzle
+for the date.
 
 ## Accounts
 
@@ -88,8 +87,22 @@ dropped and they start the new version fresh.
 | `/sign-in`, `/sign-up` | — | `?next=` returns the reader where they were |
 | `/admin`, `/admin/[game]`, `/admin/[game]/[date]` | — | Puzzle authoring; admins only |
 
-The installed games (`beehive`, `mini`, `crossword`, `sudoku`, `trivia`) are a
-**placeholder lineup**, not the real games. They all run the placeholder engine.
+## The games
+
+All three are daily, one puzzle per game per day. Difficulty is the puzzle's
+size, which the admin picks; the generated stand-ins grow from Monday to Saturday.
+
+| Game | Goal | Scored on |
+|---|---|---|
+| **Hive** (`games/hive`) | Close walls on a square grid; a cell walled on three sides closes its fourth, which can cascade. Fill every cell | Clicks against par. Par is exact: open walls − cells + components after the opening cascade, so the only wasted click is on a wall that sits on no loop |
+| **Dance** (`games/dance`) | Watch a sequence of flashes (cells blocked on move 1, 2, …), then fly the bee to the centre. One move is any path of adjacent cells; entering a cell blocked in that move's flash stops the bee there. Flashes loop | Moves against par (BFS over cell × flash), plus replays of the dance, which count against you |
+| **Scout** (`games/scout`) | Draw one closed loop from the hive through empty cells so each flower is touched (path cells on its four sides) exactly as many times as it has petals | Time. The payload carries the author's solution so `parsePuzzle` can prove the puzzle solvable; it's stripped before the board sees it |
+
+Each game folder has an `engine.ts` (rules, parser, solver, seeded generator;
+server-safe), `index.ts` (the module), `Board.tsx`, and an `Editor.tsx` for the
+admin with a Generate button and live validation. When nothing is published for
+a date, `samplePuzzle` generates one from the date (`games/shared/random.ts`),
+so every reader gets the same stand-in.
 
 ## How it's put together
 
@@ -98,7 +111,9 @@ games/
   types.ts        The GameModule contract every game implements
   index.ts        Installed games, in display order (first = featured)
   boards.ts       Board components by key, code-split (client)
-  placeholder/    The stand-in engine + the five-game placeholder lineup
+  editors.ts      Admin editors by key, code-split (client)
+  hive/ dance/ scout/  The games
+  shared/         Seeded randomness for the generators
 lib/games/
   date.ts         Puzzle-date identity in newsroom time + every date format the chrome needs
   storage.ts      IndexedDB (idb-keyval) as a zustand storage, with an in-memory fallback
@@ -127,7 +142,7 @@ A game is a folder under `games/` and touches nothing else:
 1. `games/<id>/index.ts` exports a `GameModule` (server-safe, no React):
    - `config` — titles, kicker, cadence, progress unit, canvas height
    - `rules` — `createBoard`, `applyMove`, `progress`, optional `summary`
-   - `parsePuzzle` — validates a payload; `samplePuzzle` for dev
+   - `parsePuzzle` — validates a payload; `samplePuzzle` for unpublished dates
    - `help` — how-to-play rows
    - `board` — key into `games/boards.ts`
 2. `games/<id>/Board.tsx` — the play area: canvas, controls, and keyboard.
@@ -161,14 +176,12 @@ lays out correctly with any number of games, including one.
   zeros and invitations.
 - **Ad-free rendering** as a first-class layout: the `Show ads` switch on `/you`
   removes every slot rather than blanking it.
-- Desktop keyboard (Return submits, Space shuffles), the how-to-play sheet
+- The how-to-play sheet
   (bottom sheet on mobile, modal on desktop), archive month paging and game
   filtering, share via `navigator.share` with a clipboard fallback.
 
 ### What is deliberately stubbed
 
-- **The games.** Every installed game runs `games/placeholder`: a submit fills an
-  eighth of the puzzle, so each reaches its results card in eight moves.
 - **Game art, photo thumbnails, ad creatives.** Gray-1 placeholders, as drawn.
 - **Demo history.** Set `NEXT_PUBLIC_DEMO_HISTORY=1` to layer a fixture history
   under the real one (12-day streak, ~six months of solves), anchored to today,
@@ -177,7 +190,7 @@ lays out correctly with any number of games, including one.
 - **Statewide comparisons** ("faster than 92% of readers") are gone until there
   is real data behind them. `access: 'metered'` does not gate anything yet.
 - **Puzzle payloads.** `fetchPuzzle` serves the published row from Neon, and
-  falls back to the module's `samplePuzzle` (placeholder games only).
+  falls back to the module's `samplePuzzle`, generated from the date.
 
 ## Decisions worth knowing
 
@@ -206,8 +219,6 @@ makes; each is cheap to reverse.
 - **The solve-time chart plots speed against the median**, not against the
   fastest time — scaling off the fastest lets one freak solve flatten every other
   bar, which a quick click-through produces immediately.
-- **Crossword has no demo history.** The `2a` mock's "By game" list omits it,
-  which reads correctly for a metered game.
 - **Light-only.** The Deseret News editorial system has no dark palette, so
   `globals.css` defines no dark mode.
 - **"Your week" and the week strip are computed from real dates**, so they show

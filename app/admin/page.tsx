@@ -28,7 +28,7 @@ export default async function AdminHome() {
       todayRow?.status === "published"
         ? "Published"
         : MODULES[config.id].samplePuzzle
-          ? "Sample puzzle"
+          ? "Generated puzzle"
           : "Nothing published";
 
     return { config, todayLabel, todayOk: todayRow?.status === "published", through, drafts };
@@ -38,8 +38,8 @@ export default async function AdminHome() {
     <>
       <SectionHead title="Puzzles" size="desktop" meta={`Today is ${formatShortDate(today)}`} />
       <p className="deck mt-4" style={{ fontSize: 15, maxWidth: 640 }}>
-        Publish a puzzle for a date and readers get it at midnight, Mountain time. Placeholder
-        games fall back to a sample puzzle when nothing is published.
+        Publish a puzzle for a date and readers get it at midnight, Mountain time. When nothing
+        is published, readers get a puzzle generated for that date.
       </p>
 
       <div className="mt-6 overflow-x-auto">

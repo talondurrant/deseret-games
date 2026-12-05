@@ -94,9 +94,9 @@ export interface GameModule<Puzzle = any, Board = any, Move = any> {
    */
   parsePuzzle(raw: unknown, ctx: PuzzleContext): Puzzle;
   /**
-   * A payload to serve when nothing is published for a date. Omit it for real
-   * games so an unpublished date reads as unpublished; the placeholder lineup
-   * defines it so the prototype always has something to play.
+   * A payload to serve when nothing is published for a date. The prototype's
+   * games generate one deterministically from the date, so there is always
+   * something to play; omit it to make an unpublished date read as unpublished.
    */
   samplePuzzle?(ctx: PuzzleContext): unknown;
   /** The payload a new puzzle starts from in the admin. */
