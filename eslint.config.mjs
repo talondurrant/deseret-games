@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design handoff and the original engine drop — reference material, not
+    // ours to lint. The versions we actually ship live in lib/ and components/.
+    "resources/**",
   ]),
 ]);
 

@@ -1,0 +1,45 @@
+/**
+ * The ad-free preference, as a tiny external store.
+ *
+ * It has to be readable during render, writable from a click, and absent on the
+ * server — which is exactly what `useSyncExternalStore` is for. Reading
+ * localStorage in an effect and calling setState would work but costs a
+ * cascading render on every page load.
+ */
+
+const ADS_KEY = "dn-games:show-ads";
+
+const listeners = new Set<() => void>();
+let cached: boolean | null = null;
+
+export function getShowAds(): boolean {
+  if (cached === null) {
+    try {
+      cached = window.localStorage.getItem(ADS_KEY) !== "off";
+    } catch {
+      // Private mode or storage disabled — ads on, the default layout.
+      cached = true;
+    }
+  }
+  return cached;
+}
+
+/** The server has no reader preference; it always renders the ad layout. */
+export function getShowAdsServer(): boolean {
+  return true;
+}
+
+export function setShowAds(next: boolean): void {
+  cached = next;
+  try {
+    window.localStorage.setItem(ADS_KEY, next ? "on" : "off");
+  } catch {
+    // Non-fatal: the toggle still holds for this session.
+  }
+  for (const listener of listeners) listener();
+}
+
+export function subscribeShowAds(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}

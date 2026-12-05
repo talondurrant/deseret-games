@@ -1,36 +1,125 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Deseret Games
 
-## Getting Started
+A clickable, navigable prototype of the Deseret News games section — the puzzles
+hub, play, results, archive, and stats — built from the `design_handoff_deseret_games`
+mockups and the engine skeleton in `resources/`.
 
-First, run the development server:
+Every screen the handoff drew is here as a real route with real state. The game
+engine is not: the canvas is the one region the handoff leaves unresolved, so it
+renders a placeholder that still plays.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Routes
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Route | Mock | Notes |
+|---|---|---|
+| `/` | `1a` hub / `2c` desktop hub | Two compositions over one model, swapped at 1024px |
+| `/games/[game]` | `1a` play / `1b` desktop play | Today's puzzle; stable shareable URL |
+| `/games/[game]/[date]` | same | Canonical dated URL; future dates 404 |
+| — | `1a` results | Replaces play in place on completion, same URL |
+| `/archive` | `2a` archive | Calendar scoped to one game by the filter chips |
+| `/stats` | `2a` stats | KPI quad, solve-time chart, by-game table |
+| `/you` | — | The fourth tab, which the handoff names but never draws |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Games: `beehive`, `mini`, `crossword`, `sudoku`, `trivia`.
 
-## Learn More
+## How it's put together
 
-To learn more about Next.js, take a look at the following resources:
+```
+lib/games/
+  date.ts         Puzzle-date identity in newsroom time + every date format the chrome needs
+  storage.ts      IndexedDB (idb-keyval) as a zustand storage, with an in-memory fallback
+  playStore.tsx   Per-puzzle store: timing, persistence, pause-on-hidden, resume
+  profileStore.ts Per-game streak and history
+  registry.ts     The five games and everything the chrome renders about them
+  rules.ts        The placeholder GameRules every game currently shares
+  puzzles.ts      Payload source — CDN seam intact, local fallback by default
+  seed.ts         Seeded reader history, so the screens carry the mocks' weight of history
+  record.ts       Seed + live local play, merged; the hooks every screen reads
+components/
+  chrome/         Masthead (mobile + desktop), tab bar, footer, shell
+  ui/             Cover card, section head, ad slot, day cell, help sheet, placeholders
+  hub/ play/ archive/ stats/ you/
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The seam from the original skeleton is preserved: the play store knows nothing
+about streaks, the profile store knows nothing about boards, and they meet once
+in `GameRuntime`'s `onFinish`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### What is genuinely working
 
-## Deploy on Vercel
+- **Navigation** across every screen, mobile and desktop, including the two
+  different desktop navs the mocks use (site sections on the hub, game names on
+  play).
+- **Play → results → next game.** Solve state, elapsed time, and move count
+  persist to IndexedDB per game per day, survive a reload, resume from the
+  archive, and pause when the tab is hidden.
+- **Streaks and stats move.** Solving today's puzzle extends the streak, bumps
+  the solved count, marks the archive and week strip, and replaces the final bar
+  of the solve-time chart with your real time.
+- **Ad-free rendering** as a first-class layout: the `Show ads` switch on `/you`
+  removes every slot rather than blanking it.
+- Desktop keyboard (Return submits, Space shuffles), the how-to-play sheet
+  (bottom sheet on mobile, modal on desktop), archive month paging and game
+  filtering, share via `navigator.share` with a clipboard fallback.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### What is deliberately stubbed
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **The game canvas.** `lib/games/rules.ts` is one generic rule set shared by all
+  five games: a submit fills an eighth of the puzzle, so every game reaches its
+  results card in eight moves. Real engines mean writing a `GameRules` per game
+  and swapping the entry in the registry — nothing in the chrome changes.
+- **Game art, photo thumbnails, ad creatives.** Gray-1 placeholders, as drawn.
+- **Reader data.** `seed.ts` is a fixture standing in for the archive/stats API.
+  `SEED_USER` is not auth, and `access: 'metered'` on the Crossword does not gate
+  anything yet.
+- **Puzzle payloads.** `fetchPuzzle` uses `PUZZLE_CDN` when set — with the
+  `next: { tags }` revalidation seam intact — and derives them locally otherwise.
+
+## Decisions worth knowing
+
+The handoff says no direction had been chosen. These are the calls this scaffold
+makes; each is cheap to reverse.
+
+- **`1a`/`2a` and `1b`/`2c` are the app**, mobile and desktop renderings of the
+  same routes. The `2b` cover card is a component, not a rival direction — it is
+  already the hub hero in `2c`, and `CoverCard`/`CoverStrip` implement the full
+  five-fill system.
+- **Fills are assigned per game in the registry**, which makes "never more than
+  one yellow and one black card on screen" true by construction rather than by a
+  runtime check.
+- **The desktop nav drops `LEADERBOARD`** (in the `2c` mock) in favour of `YOU`,
+  so every nav item leads somewhere real.
+- **The `1c` anchored 320×50 banner is not placed.** On this hub the tab bar owns
+  the bottom edge; the mobile in-feed 300×250 and the sponsored strip carry that
+  inventory instead. `AdSlot` can render it if the direction changes.
+- **The solve-time chart plots speed against the median**, not against the
+  fastest time — scaling off the fastest lets one freak solve flatten every other
+  bar, which a quick click-through produces immediately.
+- **Crossword sits at zero seeded plays.** The `2a` mock's "By game" list omits
+  it, and zero keeps the mock's 218 total honest while reading correctly for a
+  metered game.
+- **Light-only.** The Deseret News editorial system has no dark palette, so
+  `globals.css` defines no dark mode.
+- **"Your week" and the week strip are computed from real dates**, so they show
+  the current week rather than the mock's illustrative one.
+
+## Design tokens
+
+`app/globals.css` carries the handoff's tokens as CSS custom properties plus a
+Tailwind v4 `@theme` block: `accent` `#FFD217`, `ink` `#1E1E1E`, `tint` `#F2F2F2`,
+`ink-2` `#424242`, hairlines at 8/10/12/14/22/28% black. Radius is `0` everywhere
+editorial and `4px` on inputs only. Poynter Old Style (self-hosted via
+`next/font/local`) for display and body, Source Sans 3 for all UI type. Icons are
+Lucide.
+
+## Reference material
+
+`resources/` holds the original zips and their extraction — the design canvas,
+screenshots, fonts, brand assets, and the engine drop. It is git-ignored and
+excluded from `tsc` and ESLint; the versions that ship live in `lib/` and
+`components/`.
