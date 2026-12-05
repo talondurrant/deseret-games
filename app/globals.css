@@ -291,3 +291,14 @@ body {
   animation: none !important;
   transition: none !important;
 }
+
+/* The small caps label under a big KPI figure (You, Stats). */
+.kpi-label {
+  margin-top: 7px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}

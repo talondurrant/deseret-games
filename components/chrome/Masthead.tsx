@@ -25,6 +25,7 @@ import { initialsOf, useReader } from "@/lib/auth/client";
 const SECTION_LINKS = [
   { label: "Today", href: "/" },
   { label: "Archive", href: "/archive" },
+  { label: "Stats", href: "/stats" },
 ];
 
 export default function Masthead({

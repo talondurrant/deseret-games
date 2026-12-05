@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
+import DailyReminder from "@/components/ui/DailyReminder";
 import CoverCard from "@/components/ui/CoverCard";
 import { Swatch } from "@/components/ui/Placeholder";
 import { dayCellStyle } from "@/components/ui/DayCell";
@@ -130,6 +131,10 @@ export default function HubDesktop({
             </Link>
           ))}
         </div>
+      </div>
+
+      <div className="mt-8">
+        <DailyReminder wide />
       </div>
     </div>
   );

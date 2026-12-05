@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { PuzzleDate } from "@/lib/games/date";
 
@@ -37,4 +37,17 @@ export async function upcoming(from: PuzzleDate) {
     .from(puzzles)
     .where(gte(puzzles.date, from))
     .orderBy(asc(puzzles.date));
+}
+
+/** The daily reminder list, newest first, and how long it is. */
+export async function reminderList(limit = 25) {
+  const [rows, [{ total }]] = await Promise.all([
+    db()
+      .select()
+      .from(schema.reminders)
+      .orderBy(desc(schema.reminders.createdAt))
+      .limit(limit),
+    db().select({ total: count() }).from(schema.reminders),
+  ]);
+  return { rows, total };
 }

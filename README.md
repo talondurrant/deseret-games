@@ -83,7 +83,8 @@ dropped and they start the new version fresh.
 | `/games/[game]/[date]` | same | Canonical dated URL; future dates 404 |
 | — | `1a` results | Replaces play in place on completion, same URL |
 | `/archive` | `2a` archive | Calendar scoped to one game by the filter chips |
-| `/you` | `2a` stats | Account, the reader's record (KPI quad, solve-time chart, by-game list), settings. Reached from the profile button, not the nav |
+| `/stats` | — | Public leaderboards: today's totals, today's fastest per game, longest streaks, most solved this month |
+| `/you` | `2a` stats | Profile, the reader's own stats (KPIs, solve-time chart, by-game list), settings. Reached from the profile button |
 | `/sign-in`, `/sign-up` | — | `?next=` returns the reader where they were |
 | `/admin`, `/admin/[game]`, `/admin/[game]/[date]` | — | Puzzle authoring; admins only |
 
@@ -106,12 +107,13 @@ lib/games/
   registry.ts     Reads games/index.ts: configs, modules, order, cover-card fills
   puzzles.ts      Payload source — the module's sample puzzle until the database lands
   stats.ts        Streaks, totals, per-game summaries — pure functions over history
+lib/leaderboard.ts Public boards from everyone's results (+ demo readers)
   record.ts       The hooks every screen reads: histories, stats, week, unfinished
   seed.ts         Editorial placeholders + the optional demo history
 components/
   chrome/         Masthead, tab bar, footer, AppShell + PageLayout, Rail
   ui/             Cover card, section head, ad slot, subscribe prompt, day cell, help sheet
-  hub/ play/ archive/ you/
+  hub/ play/ archive/ stats/ you/
 ```
 
 The seam from the original skeleton is preserved: the play store knows nothing
@@ -139,9 +141,16 @@ lays out correctly with any number of games, including one.
 
 ### What is genuinely working
 
-- **Navigation** across every screen, mobile and desktop: Today and Archive in
-  the nav and the mobile tab bar, and the profile button (initials, or Sign in)
-  for the reader's record and account.
+- **Navigation** across every screen, mobile and desktop: Today, Archive and
+  Stats in the nav and the mobile tab bar, and the profile button (initials, or
+  Sign in) for the reader's own stats and account.
+- **Leaderboards.** `/stats` ranks signed-in readers from the `results` table —
+  guests' results never leave the browser, so they aren't on it. Names show as
+  "First L."; the reader's own row is highlighted, and shown below the top ten
+  when they're further down.
+- **Daily reminder signup.** The hub, the results card and the You settings
+  add readers to the `reminders` table (signed-in readers always use their
+  account email). Nothing is emailed; the list is on `/admin`.
 - **Play → results → next game.** Solve state, elapsed time, and move count
   persist to IndexedDB per game per day, survive a reload, resume from the
   archive, and pause when the tab is hidden.
@@ -163,7 +172,8 @@ lays out correctly with any number of games, including one.
 - **Game art, photo thumbnails, ad creatives.** Gray-1 placeholders, as drawn.
 - **Demo history.** Set `NEXT_PUBLIC_DEMO_HISTORY=1` to layer a fixture history
   under the real one (12-day streak, ~six months of solves), anchored to today,
-  for walkthroughs. It is display-only: it never syncs to an account.
+  for walkthroughs, and a cast of 32 fixture readers onto the `/stats` boards.
+  It is display-only: nothing is written to the database.
 - **Statewide comparisons** ("faster than 92% of readers") are gone until there
   is real data behind them. `access: 'metered'` does not gate anything yet.
 - **Puzzle payloads.** `fetchPuzzle` serves the published row from Neon, and
@@ -181,9 +191,9 @@ makes; each is cheap to reverse.
 - **Fills are assigned per game in the registry**, which makes "never more than
   one yellow and one black card on screen" true by construction rather than by a
   runtime check.
-- **The nav is just Today and Archive.** `LEADERBOARD` (in the `2c` mock), the
-  game-name nav on play, and separate Stats/You items are gone — the record lives
-  on `/you`, behind the profile button.
+- **The nav is Today, Archive and Stats.** `LEADERBOARD` (in the `2c` mock)
+  became Stats, which is public; the reader's own record lives on `/you`, behind
+  the profile button, and the game-name nav on play is gone.
 - **One page frame everywhere.** `PageLayout` (in `AppShell.tsx`) caps every
   page at 1280px with 28px gutters; on desktop the main column sits beside the
   same 300px `Rail` — subscribe prompt on top, a sticky 300×600 ad below. Mobile

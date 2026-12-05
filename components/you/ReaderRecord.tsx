@@ -10,7 +10,7 @@ import { formatShortDate, type PuzzleDate } from "@/lib/games/date";
 
 /**
  * The reader's record, as shown on the You page: four KPIs, a solve-time chart,
- * a per-game list, and a share card. Every figure is the reader's own; a
+ * and a per-game list. Every figure is the reader's own; a
  * first-time reader sees zeros and invitations, not a fixture.
  */
 export default function ReaderRecord({ today }: { today: PuzzleDate }) {
@@ -46,9 +46,25 @@ export default function ReaderRecord({ today }: { today: PuzzleDate }) {
   };
 
   return (
-    <>
-      {/* KPI quad */}
-      <div className="hairgrid mt-4 grid-cols-2">
+    <section className="mt-8">
+      <div className="px-5 lg:px-0">
+        <div className="rule-strong-t flex items-baseline justify-between gap-4 pt-3">
+          <span className="strap">Your stats</span>
+          <span className="flex items-baseline gap-4">
+            {stats.totalSolved > 0 && (
+              <button type="button" onClick={share} className="link-meta">
+                {shared ? "Copied" : "Share"}
+              </button>
+            )}
+            <Link href="/stats" className="link-meta">
+              Leaderboards &rarr;
+            </Link>
+          </span>
+        </div>
+      </div>
+
+      {/* KPIs */}
+      <div className="hairgrid mt-4 grid-cols-2 lg:grid-cols-4">
         {[
           [String(stats.currentStreak), "Current streak"],
           [String(stats.bestStreak), "Best streak"],
@@ -63,25 +79,14 @@ export default function ReaderRecord({ today }: { today: PuzzleDate }) {
             <div className="display" style={{ fontSize: 30, lineHeight: 1 }}>
               {value}
             </div>
-            <div
-              style={{
-                marginTop: 7,
-                fontFamily: "var(--font-ui)",
-                fontWeight: 600,
-                fontSize: 9.5,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: "var(--color-ink-2)",
-              }}
-            >
-              {label}
-            </div>
+            <div className="kpi-label">{label}</div>
           </div>
         ))}
       </div>
 
+      <div className="mt-7 grid gap-7 px-5 lg:grid-cols-2 lg:px-0">
       {/* Solve-time chart */}
-      <div className="mt-7 px-5 lg:px-0">
+      <div>
         <div className="rule-strong-t flex items-baseline justify-between pt-3">
           <span className="strap">{chartGame.shortTitle} solve times</span>
           <span
@@ -155,9 +160,14 @@ export default function ReaderRecord({ today }: { today: PuzzleDate }) {
       </div>
 
       {/* By game */}
-      <div className="mt-7 px-5 lg:px-0">
-        <div className="rule-strong-t pt-3">
+      <div>
+        <div className="rule-strong-t flex items-baseline justify-between pt-3">
           <span className="strap">By game</span>
+          <span
+            style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, color: "var(--color-ink-2)" }}
+          >
+            Solved &middot; average
+          </span>
         </div>
         <div className="mt-1">
           {byGame.map(({ id, played, solved, averageMs }, i) => (
@@ -196,46 +206,7 @@ export default function ReaderRecord({ today }: { today: PuzzleDate }) {
         </div>
       </div>
 
-      {/* Statewide callout */}
-      <div className="mt-7 px-5 lg:px-0">
-        <div className="bg-tint" style={{ padding: "18px 18px 20px" }}>
-          <div className="strap" style={{ fontSize: 10, letterSpacing: "0.16em" }}>
-            {stats.totalSolved ? "Your record" : "Get started"}
-          </div>
-          <p
-            className="display"
-            style={{ marginTop: 8, fontSize: 20, lineHeight: 1.2 }}
-          >
-            {stats.totalSolved === 0
-              ? "Solve today\u2019s puzzles to start a streak."
-              : stats.currentStreak > 1
-                ? `${stats.currentStreak} days running, ${stats.totalSolved} puzzles solved.`
-                : `${stats.totalSolved} ${stats.totalSolved === 1 ? "puzzle" : "puzzles"} solved. ${
-                    stats.currentStreak === 1
-                      ? "Come back tomorrow to keep your streak going."
-                      : "Solve one today to start a new streak."
-                  }`}
-          </p>
-          {stats.totalSolved > 0 ? (
-            <button
-              type="button"
-              onClick={share}
-              className="btn btn-primary mt-4 w-full"
-              style={{ height: 44 }}
-            >
-              {shared ? "Copied" : "Share your record"}
-            </button>
-          ) : (
-            <Link
-              href="/"
-              className="btn btn-primary mt-4 w-full"
-              style={{ height: 44 }}
-            >
-              Today&rsquo;s puzzles
-            </Link>
-          )}
-        </div>
       </div>
-    </>
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import SectionHead from "@/components/ui/SectionHead";
 import { requireAdmin } from "@/lib/auth/session";
-import { upcoming } from "@/lib/admin/puzzles";
+import { reminderList, upcoming } from "@/lib/admin/puzzles";
 import { addDays, currentPuzzleDate, formatShortDate } from "@/lib/games/date";
 import { MODULES, gameList } from "@/lib/games/registry";
 
@@ -12,7 +12,7 @@ import { MODULES, gameList } from "@/lib/games/registry";
 export default async function AdminHome() {
   await requireAdmin();
   const today = currentPuzzleDate();
-  const rows = await upcoming(today);
+  const [rows, reminders] = await Promise.all([upcoming(today), reminderList()]);
 
   const summaries = gameList().map((config) => {
     const mine = rows.filter((r) => r.gameId === config.id);
@@ -84,6 +84,57 @@ export default async function AdminHome() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="mt-12">
+        <SectionHead
+          title="Daily reminder"
+          size="desktop"
+          meta={`${reminders.total} signed up`}
+        />
+        <p className="deck mt-4" style={{ fontSize: 15, maxWidth: 640 }}>
+          Readers who asked for an email when the puzzles drop. Nothing is sent yet; this is
+          the list a sender would use.
+        </p>
+        {reminders.rows.length === 0 ? (
+          <p className="mt-5" style={{ fontFamily: "var(--font-ui)", fontSize: 14, color: "var(--color-ink-2)" }}>
+            No one yet.
+          </p>
+        ) : (
+          <table className="mt-5 w-full" style={{ fontFamily: "var(--font-ui)", fontSize: 14 }}>
+            <thead>
+              <tr
+                className="text-left"
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  letterSpacing: "0.12em",
+                  textTransform: "uppercase",
+                  color: "var(--color-ink-2)",
+                }}
+              >
+                <th className="py-2 pr-4">Email</th>
+                <th className="py-2 pr-4">Account</th>
+                <th className="py-2">Signed up</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reminders.rows.map((r) => (
+                <tr key={r.email} style={{ borderTop: "1px solid var(--hair)" }}>
+                  <td className="py-3 pr-4">{r.email}</td>
+                  <td className="py-3 pr-4">{r.userId ? "Signed in" : "Guest"}</td>
+                  <td className="py-3">
+                    {r.createdAt.toLocaleDateString("en-US", {
+                      timeZone: "America/Denver",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </>
   );

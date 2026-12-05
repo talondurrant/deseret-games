@@ -58,3 +58,17 @@ export const results = pgTable(
 
 export type Puzzle = typeof puzzles.$inferSelect;
 export type Result = typeof results.$inferSelect;
+
+/**
+ * The daily reminder list: readers who asked to be emailed when the day's
+ * puzzles drop. Nothing sends yet — this is the list a sender would read.
+ * Keyed by lower-cased email so signing up twice is a no-op; `userId` is set
+ * when the reader was signed in.
+ */
+export const reminders = pgTable("reminders", {
+  email: text("email").primaryKey(),
+  userId: text("user_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type Reminder = typeof reminders.$inferSelect;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
+import DailyReminder from "@/components/ui/DailyReminder";
 import SubscribePrompt from "@/components/ui/SubscribePrompt";
 import Bullet from "@/components/ui/Bullet";
 import { ArtPlaceholder, Swatch } from "@/components/ui/Placeholder";
@@ -150,6 +151,10 @@ export default function HubMobile({
             {weekClosingLine(solvedDays)}
           </p>
         </div>
+      </div>
+
+      <div style={{ padding: "26px 20px 0" }}>
+        <DailyReminder />
       </div>
 
       <div style={{ padding: "26px 20px 0" }}>

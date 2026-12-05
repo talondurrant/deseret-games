@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import AdSlot from "@/components/ui/AdSlot";
+import DailyReminder from "@/components/ui/DailyReminder";
 import { Swatch } from "@/components/ui/Placeholder";
 import { usePlay, usePlayRuntime } from "@/lib/games/playStore";
 import { useAggregateStats } from "@/lib/games/record";
@@ -141,6 +142,10 @@ export default function ResultsCard({
 
       <div style={{ padding: "20px 20px 0" }}>
         <AdSlot width={300} height={250} note="post-game" fullWidth />
+      </div>
+
+      <div style={{ padding: "26px 20px 0" }}>
+        <DailyReminder />
       </div>
 
       <div style={{ padding: "26px 20px 0" }}>
