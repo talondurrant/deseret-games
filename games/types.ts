@@ -87,15 +87,18 @@ export interface GameModule<Puzzle = any, Board = any, Move = any> {
   /** Key into `games/boards.ts`. Games that share a board share a key. */
   board: string;
   /**
-   * Validate a puzzle payload (from the admin, or the database) and return it
-   * typed. Throw an `Error` with a readable message if it is malformed.
+   * Validate an authored payload and return the typed puzzle the rules and
+   * board receive. Throw an `Error` with a readable message if it is
+   * malformed — the admin shows it verbatim. `ctx` carries what the payload
+   * doesn't need to repeat: the game, the date, the edition number.
    */
-  parsePuzzle(raw: unknown): Puzzle;
+  parsePuzzle(raw: unknown, ctx: PuzzleContext): Puzzle;
   /**
-   * A puzzle to play when none has been published for a date. Development and
-   * demo only — production serves published puzzles.
+   * A payload to serve when nothing is published for a date. Omit it for real
+   * games so an unpublished date reads as unpublished; the placeholder lineup
+   * defines it so the prototype always has something to play.
    */
-  samplePuzzle?(ctx: PuzzleContext): Puzzle;
+  samplePuzzle?(ctx: PuzzleContext): unknown;
   /** How-to-play rows: `[label, copy]`. */
   help: Array<[label: string, copy: string]>;
 }

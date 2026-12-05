@@ -7,6 +7,13 @@ import { currentPuzzleDate } from "@/lib/games/date";
  * passed down — a client component calling it would give a reader in Tokyo a
  * different day's puzzles than a reader in Salt Lake.
  */
+/**
+ * "Today" is computed on the server, so a static render would freeze the date
+ * at build time. Revalidating every five minutes rolls the page over shortly
+ * after midnight, Mountain time.
+ */
+export const revalidate = 300;
+
 export default function HubPage() {
   const today = currentPuzzleDate();
 

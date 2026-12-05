@@ -16,7 +16,7 @@ export default function NotFound() {
         <SectionHead title="Not found" />
         <p className="deck mt-5" style={{ fontSize: 15, maxWidth: 420 }}>
           That puzzle isn&rsquo;t here. Tomorrow&rsquo;s drops at midnight, Mountain time —
-          until then, today&rsquo;s five are waiting.
+          until then, today&rsquo;s puzzles are waiting.
         </p>
         <div className="mt-6 flex gap-2.5">
           <Link href="/" className="btn btn-primary" style={{ height: 48, padding: "0 24px" }}>

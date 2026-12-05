@@ -1,5 +1,5 @@
 import type { GameRules } from "@/lib/games/playStore";
-import type { GameConfigInput, GameModule } from "../types";
+import type { GameConfigInput, GameModule, PuzzleContext } from "../types";
 
 /**
  * The placeholder engine — a stand-in that exercises everything around the
@@ -63,18 +63,13 @@ function placeholderRules(
   };
 }
 
-function parsePlaceholderPuzzle(raw: unknown): PlaceholderPuzzle {
-  const p = raw as Partial<PlaceholderPuzzle> | null;
+function parsePlaceholderPuzzle(raw: unknown, ctx: PuzzleContext): PlaceholderPuzzle {
+  const p = raw as { total?: unknown } | null;
   if (!p || typeof p !== "object") throw new Error("Puzzle must be an object");
   if (typeof p.total !== "number" || p.total < 1 || !Number.isInteger(p.total)) {
     throw new Error("`total` must be a positive whole number");
   }
-  return {
-    gameId: String(p.gameId ?? ""),
-    date: String(p.date ?? ""),
-    edition: Number(p.edition ?? 0),
-    total: p.total,
-  };
+  return { gameId: ctx.gameId, date: ctx.date, edition: ctx.edition, total: p.total };
 }
 
 /** Wrap a placeholder lineup entry as a full module. */
@@ -86,12 +81,7 @@ export function placeholderGame(
     rules: placeholderRules(config.id),
     board: "placeholder",
     parsePuzzle: parsePlaceholderPuzzle,
-    samplePuzzle: ({ gameId, date, edition }) => ({
-      gameId,
-      date,
-      edition,
-      total: config.progress.total,
-    }),
+    samplePuzzle: () => ({ total: config.progress.total }),
     help: [
       [
         "Submit",

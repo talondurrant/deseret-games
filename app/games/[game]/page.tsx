@@ -11,7 +11,7 @@ import { fetchPuzzle } from "@/lib/games/puzzles";
  * while the dated URL remains canonical.
  */
 
-export const revalidate = 3600;
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

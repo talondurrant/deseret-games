@@ -13,6 +13,29 @@ pnpm install
 pnpm dev        # http://localhost:3000
 ```
 
+## Database
+
+Neon Postgres via Drizzle (`db/`). Credentials come from Vercel:
+
+```bash
+vercel env pull .env.local   # DATABASE_URL, NEON_AUTH_*, …
+pnpm db:generate             # after editing db/schema.ts
+pnpm db:migrate              # apply to the database in .env.local
+pnpm db:studio               # browse tables
+```
+
+Vercel runs `vercel-build`, which applies pending migrations before
+`next build`, so production and each preview branch keep their own schema
+current. Neon Auth's tables live in the `neon_auth` schema and are left alone.
+
+| Table | |
+|---|---|
+| `puzzles` | One per game per date. `draft` or `published`; `payload` is game-specific JSON checked by the module's `parsePuzzle` |
+| `results` | One finished puzzle per reader per game per date |
+
+Without `DATABASE_URL` the app still runs, serving each placeholder module's
+sample puzzle.
+
 ## Routes
 
 | Route | Mock | Notes |
@@ -99,7 +122,8 @@ lays out correctly with any number of games, including one.
 - **Reader data.** `seed.ts` is a fixture standing in for the archive/stats API.
   `SEED_USER` is not auth, and `access: 'metered'` on the Crossword does not gate
   anything yet.
-- **Puzzle payloads.** `fetchPuzzle` serves each module's `samplePuzzle`.
+- **Puzzle payloads.** `fetchPuzzle` serves the published row from Neon, and
+  falls back to the module's `samplePuzzle` (placeholder games only).
 
 ## Decisions worth knowing
 

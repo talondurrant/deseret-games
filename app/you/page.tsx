@@ -8,6 +8,13 @@ export const metadata: Metadata = {
   description: "Your account, today's progress, and ad settings.",
 };
 
+/**
+ * "Today" is computed on the server, so a static render would freeze the date
+ * at build time. Revalidating every five minutes rolls the page over shortly
+ * after midnight, Mountain time.
+ */
+export const revalidate = 300;
+
 export default function YouPage() {
   const today = currentPuzzleDate();
 
