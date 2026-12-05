@@ -1,17 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import AdSlot from "@/components/ui/AdSlot";
 import { Swatch } from "@/components/ui/Placeholder";
-import { usePlay } from "@/lib/games/playStore";
+import { usePlay, usePlayRuntime } from "@/lib/games/playStore";
 import { useAggregateStats } from "@/lib/games/record";
 import { useHubModel } from "@/components/hub/useHubModel";
 import { formatClock } from "@/lib/games/format";
 import { SEED_PERCENTILE, SEED_READ_NEXT } from "@/lib/games/seed";
 import type { GameConfig } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
-import type { PlaceholderBoardState, PlaceholderMove } from "@/lib/games/rules";
 
 /**
  * `1a` results — replaces the play view on the same URL when the puzzle is
@@ -31,30 +30,40 @@ export default function ResultsCard({
   isToday: boolean;
   onReplay(): void;
 }) {
-  const status = usePlay<PlaceholderBoardState, PlaceholderMove, string>((s) => s.status);
-  const elapsedMs = usePlay<PlaceholderBoardState, PlaceholderMove, number>(
-    (s) => s.elapsedMs,
-  );
+  const status = usePlay<unknown, unknown, string>((s) => s.status);
+  const elapsedMs = usePlay<unknown, unknown, number>((s) => s.elapsedMs);
+  const board = usePlay<unknown, unknown, unknown>((s) => s.board);
+  const moveCount = usePlay<unknown, unknown, number>((s) => s.moves.length);
+  const { rules, puzzle } = usePlayRuntime();
   const stats = useAggregateStats(today);
   const { all } = useHubModel(today);
   const [shared, setShared] = useState(false);
 
   const won = status === "won";
+  const summary = useMemo(
+    () => rules.summary?.(board, puzzle, { won, elapsedMs, moveCount }) ?? {},
+    [rules, board, puzzle, won, elapsedMs, moveCount],
+  );
+  // Time and Streak always; then the game's own stats, else the percentile.
+  const extraStats = summary.stats?.length
+    ? summary.stats.slice(0, 2)
+    : [{ label: "Today", value: SEED_PERCENTILE.today }];
   // The secondary CTA routes to the next unplayed game of the day.
   const next = all.find((g) => g.config.id !== config.id && g.status !== "solved");
 
   const share = async () => {
-    const summary = [
+    const text = [
       `Deseret News ${config.title} — ${date}`,
       `${won ? "Solved" : "Gave up"} in ${formatClock(elapsedMs)}`,
+      ...(summary.share ?? []),
       `Streak ${stats.currentStreak}`,
     ].join("\n");
 
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Deseret News Games", text: summary });
+        await navigator.share({ title: "Deseret News Games", text });
       } else {
-        await navigator.clipboard.writeText(summary);
+        await navigator.clipboard.writeText(text);
       }
       setShared(true);
     } catch {
@@ -87,7 +96,9 @@ export default function ResultsCard({
         <div className="mt-5 flex items-start justify-center" style={{ gap: 26 }}>
           <Stat value={formatClock(elapsedMs)} label="Time" />
           <Stat value={String(stats.currentStreak)} label="Streak" />
-          <Stat value={SEED_PERCENTILE.today} label="Today" />
+          {extraStats.map(({ label, value }) => (
+            <Stat key={label} value={value} label={label} />
+          ))}
         </div>
 
         <div className="mt-6 flex gap-2.5">

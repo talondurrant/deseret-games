@@ -3,8 +3,7 @@
 import { useCallback } from "react";
 import { PlayStoreProvider, usePlay, type PlayResult } from "@/lib/games/playStore";
 import { getProfileStore } from "@/lib/games/profileStore";
-import { GAMES, RULES } from "@/lib/games/registry";
-import type { PlaceholderPuzzle } from "@/lib/games/rules";
+import { GAMES, MODULES } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
 import PlayScreen from "./PlayScreen";
 
@@ -25,11 +24,12 @@ export default function GameRuntime({
   gameId: string;
   date: PuzzleDate;
   today: PuzzleDate;
-  puzzle: PlaceholderPuzzle;
+  /** Already validated by the module's `parsePuzzle` on the server. */
+  puzzle: unknown;
   isToday: boolean;
   msUntilNextDrop: number | null;
 }) {
-  const rules = RULES[gameId];
+  const { rules } = MODULES[gameId];
   const config = GAMES[gameId];
 
   const onFinish = useCallback(

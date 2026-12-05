@@ -9,8 +9,8 @@ engine is not: the canvas is the one region the handoff leaves unresolved, so it
 renders a placeholder that still plays.
 
 ```bash
-npm install
-npm run dev     # http://localhost:3000
+pnpm install
+pnpm dev        # http://localhost:3000
 ```
 
 ## Routes
@@ -25,19 +25,24 @@ npm run dev     # http://localhost:3000
 | `/stats` | `2a` stats | KPI quad, solve-time chart, by-game table |
 | `/you` | — | The fourth tab, which the handoff names but never draws |
 
-Games: `beehive`, `mini`, `crossword`, `sudoku`, `trivia`.
+The installed games (`beehive`, `mini`, `crossword`, `sudoku`, `trivia`) are a
+**placeholder lineup**, not the real games. They all run the placeholder engine.
 
 ## How it's put together
 
 ```
+games/
+  types.ts        The GameModule contract every game implements
+  index.ts        Installed games, in display order (first = featured)
+  boards.ts       Board components by key, code-split (client)
+  placeholder/    The stand-in engine + the five-game placeholder lineup
 lib/games/
   date.ts         Puzzle-date identity in newsroom time + every date format the chrome needs
   storage.ts      IndexedDB (idb-keyval) as a zustand storage, with an in-memory fallback
   playStore.tsx   Per-puzzle store: timing, persistence, pause-on-hidden, resume
   profileStore.ts Per-game streak and history
-  registry.ts     The five games and everything the chrome renders about them
-  rules.ts        The placeholder GameRules every game currently shares
-  puzzles.ts      Payload source — CDN seam intact, local fallback by default
+  registry.ts     Reads games/index.ts: configs, modules, order, cover-card fills
+  puzzles.ts      Payload source — the module's sample puzzle until the database lands
   seed.ts         Seeded reader history, so the screens carry the mocks' weight of history
   record.ts       Seed + live local play, merged; the hooks every screen reads
 components/
@@ -49,6 +54,25 @@ components/
 The seam from the original skeleton is preserved: the play store knows nothing
 about streaks, the profile store knows nothing about boards, and they meet once
 in `GameRuntime`'s `onFinish`.
+
+### Adding a game
+
+A game is a folder under `games/` and touches nothing else:
+
+1. `games/<id>/index.ts` exports a `GameModule` (server-safe, no React):
+   - `config` — titles, kicker, cadence, progress unit, canvas height
+   - `rules` — `createBoard`, `applyMove`, `progress`, optional `summary`
+   - `parsePuzzle` — validates a payload; `samplePuzzle` for dev
+   - `help` — how-to-play rows
+   - `board` — key into `games/boards.ts`
+2. `games/<id>/Board.tsx` — the play area: canvas, controls, and keyboard.
+   Read and write play state with `usePlay`; it receives `config` and `puzzle`.
+3. Add the module to `games/index.ts` and the board to `games/boards.ts`.
+
+The chrome never reads a board's internals. The progress strip, hub and
+archive "Unfinished" lines, and results card all go through `rules.progress`
+and `rules.summary`. Cover-card fills are assigned by position, and the hub
+lays out correctly with any number of games, including one.
 
 ### What is genuinely working
 
@@ -69,16 +93,13 @@ in `GameRuntime`'s `onFinish`.
 
 ### What is deliberately stubbed
 
-- **The game canvas.** `lib/games/rules.ts` is one generic rule set shared by all
-  five games: a submit fills an eighth of the puzzle, so every game reaches its
-  results card in eight moves. Real engines mean writing a `GameRules` per game
-  and swapping the entry in the registry — nothing in the chrome changes.
+- **The games.** Every installed game runs `games/placeholder`: a submit fills an
+  eighth of the puzzle, so each reaches its results card in eight moves.
 - **Game art, photo thumbnails, ad creatives.** Gray-1 placeholders, as drawn.
 - **Reader data.** `seed.ts` is a fixture standing in for the archive/stats API.
   `SEED_USER` is not auth, and `access: 'metered'` on the Crossword does not gate
   anything yet.
-- **Puzzle payloads.** `fetchPuzzle` uses `PUZZLE_CDN` when set — with the
-  `next: { tags }` revalidation seam intact — and derives them locally otherwise.
+- **Puzzle payloads.** `fetchPuzzle` serves each module's `samplePuzzle`.
 
 ## Decisions worth knowing
 

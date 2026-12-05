@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { GAMES } from "@/lib/games/registry";
+import { FEATURED_GAME_ID } from "@/lib/games/registry";
 import HelpSheet from "@/components/ui/HelpSheet";
 import {
   getShowAds,
@@ -56,7 +56,7 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   const [helpGameId, setHelpGameId] = useState<string | null>(null);
 
   const openHelp = useCallback((gameId?: string) => {
-    setHelpGameId(gameId ?? "beehive");
+    setHelpGameId(gameId ?? FEATURED_GAME_ID);
   }, []);
 
   const ads = useMemo(() => ({ showAds, setShowAds: writeShowAds }), [showAds]);
@@ -68,7 +68,7 @@ export default function AppProviders({ children }: { children: ReactNode }) {
         {children}
         {helpGameId && (
           <HelpSheet
-            config={GAMES[helpGameId] ?? GAMES.beehive}
+            gameId={helpGameId}
             onClose={() => setHelpGameId(null)}
           />
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { get as idbGet } from "idb-keyval";
 import { getProfileStore, type ProfileState } from "./profileStore";
 import { playKey } from "./storage";
@@ -26,30 +26,43 @@ import { addDays, weekdayIndex, type PuzzleDate } from "./date";
 
 export type GameHistory = ProfileState;
 
-/**
- * Returns the store's own state object rather than a fresh copy, so its
- * identity is stable between updates and downstream memos actually memoize.
- */
-export function useGameHistory(gameId: string): GameHistory {
-  const store = getProfileStore(gameId);
-  return store();
+const UNHYDRATED: GameHistory = {
+  history: {},
+  currentStreak: 0,
+  maxStreak: 0,
+  lastPlayed: null,
+  hydrated: false,
+};
+
+/** What the server and the hydrating client render: nothing read yet. */
+const SERVER_SNAPSHOT: Record<string, GameHistory> = Object.fromEntries(
+  GAME_ORDER.map((id) => [id, UNHYDRATED]),
+);
+
+function subscribeAll(onChange: () => void): () => void {
+  const unsubscribe = GAME_ORDER.map((id) => getProfileStore(id).subscribe(onChange));
+  return () => unsubscribe.forEach((u) => u());
 }
 
 /**
- * All five games at once. The hooks are written out rather than mapped so the
- * hook order is statically obvious — the games are fixed, not data.
+ * Rebuilt only when some store's state object changes, so the snapshot's
+ * identity is stable between updates and downstream memos actually memoize.
  */
-export function useAllHistories(): Record<string, GameHistory> {
-  const beehive = useGameHistory("beehive");
-  const mini = useGameHistory("mini");
-  const crossword = useGameHistory("crossword");
-  const sudoku = useGameHistory("sudoku");
-  const trivia = useGameHistory("trivia");
+let cached: { states: GameHistory[]; value: Record<string, GameHistory> } | null = null;
 
-  return useMemo(
-    () => ({ beehive, mini, crossword, sudoku, trivia }),
-    [beehive, mini, crossword, sudoku, trivia],
-  );
+function snapshotAll(): Record<string, GameHistory> {
+  const states = GAME_ORDER.map((id) => getProfileStore(id).getState() as GameHistory);
+  if (cached && states.every((state, i) => state === cached!.states[i])) return cached.value;
+  cached = {
+    states,
+    value: Object.fromEntries(GAME_ORDER.map((id, i) => [id, states[i]])),
+  };
+  return cached.value;
+}
+
+/** Every installed game's history, keyed by game id. */
+export function useAllHistories(): Record<string, GameHistory> {
+  return useSyncExternalStore(subscribeAll, snapshotAll, () => SERVER_SNAPSHOT);
 }
 
 /**
@@ -133,7 +146,7 @@ export function useByGame(): Array<{ id: string; played: number; meta: string }>
   return useMemo(
     () =>
       GAME_ORDER.map((id) => {
-        const seed = SEED_BY_GAME[id];
+        const seed = SEED_BY_GAME[id] ?? { played: 0, meta: "not played yet" };
         const record = records[id];
         const liveWins = record.hydrated
           ? Object.values(record.history).filter((d) => d.won).length
@@ -210,7 +223,7 @@ export async function peekPlay(
     const envelope = JSON.parse(raw) as {
       state?: {
         status?: PlayPeek["status"];
-        board?: { filled?: number; total?: number };
+        progress?: { done?: number; total?: number };
         elapsedMs?: number;
       };
     };
@@ -218,8 +231,8 @@ export async function peekPlay(
     if (!state?.status) return null;
     return {
       status: state.status,
-      filled: state.board?.filled ?? 0,
-      total: state.board?.total ?? GAMES[gameId]?.progress.total ?? 0,
+      filled: state.progress?.done ?? 0,
+      total: state.progress?.total ?? GAMES[gameId]?.progress.total ?? 0,
       elapsedMs: state.elapsedMs ?? 0,
     };
   } catch {

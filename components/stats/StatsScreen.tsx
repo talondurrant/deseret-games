@@ -5,10 +5,10 @@ import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
 import Newsletter from "@/components/ui/Newsletter";
 import Bullet from "@/components/ui/Bullet";
-import { GAMES } from "@/lib/games/registry";
+import { FEATURED_GAME_ID, GAMES } from "@/lib/games/registry";
 import { useAggregateStats, useAllHistories, useByGame } from "@/lib/games/record";
 import { formatShortClock } from "@/lib/games/format";
-import { SEED_CHART, SEED_PERCENTILE, FEATURED_CHART_GAME } from "@/lib/games/seed";
+import { SEED_CHART, SEED_PERCENTILE } from "@/lib/games/seed";
 import type { PuzzleDate } from "@/lib/games/date";
 
 /**
@@ -21,8 +21,8 @@ export default function StatsScreen({ today }: { today: PuzzleDate }) {
   const histories = useAllHistories();
   const [shared, setShared] = useState(false);
 
-  const chartGame = GAMES[FEATURED_CHART_GAME];
-  const record = histories[FEATURED_CHART_GAME];
+  const chartGame = GAMES[FEATURED_GAME_ID];
+  const record = histories[FEATURED_GAME_ID];
 
   // If today's featured puzzle has been solved in this browser, the final bar
   // is the reader's real time rather than the fixture's.

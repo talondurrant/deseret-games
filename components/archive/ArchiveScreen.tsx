@@ -24,6 +24,9 @@ import {
   type PuzzleDate,
 } from "@/lib/games/date";
 
+/** Seeded "Jump back in" rows, limited to games that are actually installed. */
+const JUMP_BACK_IN = SEED_JUMP_BACK_IN.filter((entry) => entry.gameId in GAMES);
+
 /**
  * `2a` archive. The calendar is scoped to one game at a time by the filter
  * chips — a single grid showing five games at once would say nothing.
@@ -47,7 +50,7 @@ export default function ArchiveScreen({ today }: { today: PuzzleDate }) {
   const atCurrentMonth = startOfMonth(today) === monthAnchor;
   const atFirstMonth = startOfMonth(config.archiveStart) === monthAnchor;
 
-  const peeks = usePlayPeeks(SEED_JUMP_BACK_IN);
+  const peeks = usePlayPeeks(JUMP_BACK_IN);
 
   return (
     <div className="mx-auto w-full max-w-[520px] pb-8 lg:grid lg:max-w-[1280px] lg:grid-cols-[1fr_300px] lg:gap-7 lg:p-7">
@@ -177,7 +180,7 @@ export default function ArchiveScreen({ today }: { today: PuzzleDate }) {
             <span className="strap">Jump back in</span>
           </div>
           <div className="mt-1">
-            {SEED_JUMP_BACK_IN.map((entry, i) => {
+            {JUMP_BACK_IN.map((entry, i) => {
               const game = GAMES[entry.gameId];
               const peek = peeks[`${entry.gameId}:${entry.date}`];
               const filled = peek?.filled ?? entry.filled ?? 0;

@@ -54,6 +54,8 @@ export function seedDayStatus(
   if (date > today) return "future";
   if (date === today) return "today";
   if (date < SEED_START) return "none";
+  // Games the fixture doesn't know have no seeded history.
+  if (!(gameId in SEED_MISSED)) return "none";
   if (SEED_UNPLAYED.has(gameId)) return "missed";
   // Utah Trivia is weekly — it only publishes on Mondays.
   if (gameId === "trivia" && daysBetween("2026-06-01", date) % 7 !== 0) return "none";
@@ -94,8 +96,6 @@ export const SEED_BY_GAME: Record<string, { played: number; meta: string }> = {
   trivia: { played: 13, meta: "4.1 / 5" },
 };
 
-/** The one game the stats chart plots. The mock charts the Beehive. */
-export const FEATURED_CHART_GAME = "beehive";
 
 /**
  * The solve-time chart. Height is plotted as speed rather than duration, so a

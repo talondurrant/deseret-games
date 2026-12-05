@@ -2,19 +2,26 @@
 
 import { useEffect } from "react";
 import { X } from "lucide-react";
-import type { GameConfig } from "@/lib/games/registry";
+import { FEATURED_GAME_ID, GAMES, MODULES } from "@/lib/games/registry";
 
 /**
  * How to play. A bottom sheet on mobile, a centered modal with `--shadow-3` on
  * desktop — one component, because it is the same content in both places.
  */
 export default function HelpSheet({
-  config,
+  gameId,
   onClose,
 }: {
-  config: GameConfig;
+  gameId: string;
   onClose(): void;
 }) {
+  const id = GAMES[gameId] ? gameId : FEATURED_GAME_ID;
+  const config = GAMES[id];
+  const rows: Array<[string, string]> = [
+    ...MODULES[id].help,
+    ["Your time", "Pauses whenever you leave the tab."],
+  ];
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -63,15 +70,7 @@ export default function HelpSheet({
         </p>
 
         <ul className="mt-5" style={{ borderTop: "2px solid var(--color-ink)" }}>
-          {[
-            [
-              "Submit",
-              `Validates your entry — eight of them fill all ${config.progress.total} ${config.progress.unit}.`,
-            ],
-            ["Shuffle", "Re-orders the set without scoring."],
-            ["Keyboard", "Type to enter, Return to submit, Space to shuffle."],
-            ["Your time", "Pauses whenever you leave the tab."],
-          ].map(([label, copy]) => (
+          {rows.map(([label, copy]) => (
             <li key={label} className="hair-b flex gap-3 py-3">
               <span
                 className="shrink-0"

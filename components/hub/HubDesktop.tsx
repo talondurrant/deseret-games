@@ -36,7 +36,11 @@ export default function HubDesktop({
           meta={`Streak ${stats.currentStreak} · ${stats.solvedToday} of ${stats.totalToday} solved`}
         />
 
-        <div className="mt-6 grid gap-6" style={{ gridTemplateColumns: "1.35fr 1fr" }}>
+        {/* With a single game installed, the hero takes the full width. */}
+        <div
+          className="mt-6 grid gap-6"
+          style={{ gridTemplateColumns: supporting.length ? "1.35fr 1fr" : "1fr" }}
+        >
           <CoverCard
             config={featured.config}
             date={today}
@@ -50,42 +54,44 @@ export default function HubDesktop({
             own background, so letting it stretch to the hero's height would
             leave a stray grey band under the last row.
           */}
-          <div className="hairgrid self-start">
-            {supporting.map(({ config, listMeta }) => (
-              <Link
-                key={config.id}
-                href={`/games/${config.id}`}
-                className="row-hover flex items-center gap-4"
-                style={{ padding: "14px 16px" }}
-              >
-                <Swatch size={40} />
-                <span className="min-w-0 flex-1">
-                  <span
-                    className="display block truncate"
-                    style={{ fontSize: 18, lineHeight: 1.15 }}
-                  >
-                    {config.title}
+          {supporting.length > 0 && (
+            <div className="hairgrid self-start">
+              {supporting.map(({ config, listMeta }) => (
+                <Link
+                  key={config.id}
+                  href={`/games/${config.id}`}
+                  className="row-hover flex items-center gap-4"
+                  style={{ padding: "14px 16px" }}
+                >
+                  <Swatch size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className="display block truncate"
+                      style={{ fontSize: 18, lineHeight: 1.15 }}
+                    >
+                      {config.title}
+                    </span>
+                    <span
+                      className="mt-1 block"
+                      style={{
+                        fontFamily: "var(--font-ui)",
+                        fontSize: 12,
+                        color: "var(--color-ink-2)",
+                      }}
+                    >
+                      {listMeta}
+                    </span>
                   </span>
-                  <span
-                    className="mt-1 block"
-                    style={{
-                      fontFamily: "var(--font-ui)",
-                      fontSize: 12,
-                      color: "var(--color-ink-2)",
-                    }}
-                  >
-                    {listMeta}
-                  </span>
-                </span>
-                <ChevronRight
-                  size={18}
-                  strokeWidth={1.7}
-                  className="shrink-0 text-ink-2"
-                  aria-hidden
-                />
-              </Link>
-            ))}
-          </div>
+                  <ChevronRight
+                    size={18}
+                    strokeWidth={1.7}
+                    className="shrink-0 text-ink-2"
+                    aria-hidden
+                  />
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="mt-7">
@@ -141,7 +147,7 @@ export default function HubDesktop({
             <Kpi value={String(stats.currentStreak)} label="Streak" />
             <Kpi value={String(stats.totalSolved)} label="Solved" />
             <Kpi
-              value={formatShortClock(SEED_AVERAGE_MS[featured.config.id])}
+              value={formatShortClock(SEED_AVERAGE_MS[featured.config.id] ?? 0)}
               label="Average"
             />
           </div>

@@ -74,44 +74,46 @@ export default function HubMobile({
         </div>
       </div>
 
-      {/* All games */}
-      <div style={{ padding: "26px 20px 0" }}>
-        <div className="hair-b flex items-center justify-between pb-2">
-          <span className="strap">All games</span>
-          <Link href="/archive" className="link-meta flex items-center gap-1">
-            Archive
-            <ArrowRight size={12} strokeWidth={2} />
-          </Link>
-        </div>
-        <div className="hairgrid mt-px grid-cols-2">
-          {supporting.map(({ config, gridMeta }) => (
-            <Link
-              key={config.id}
-              href={`/games/${config.id}`}
-              className="row-hover flex flex-col"
-              style={{ padding: "16px 14px", minHeight: 104 }}
-            >
-              <Swatch size={26} />
-              <span
-                className="display mt-auto"
-                style={{ paddingTop: 12, fontSize: 16, lineHeight: 1.15 }}
-              >
-                {config.title}
-              </span>
-              <span
-                style={{
-                  marginTop: 5,
-                  fontFamily: "var(--font-ui)",
-                  fontSize: 11.5,
-                  color: "var(--color-ink-2)",
-                }}
-              >
-                {gridMeta}
-              </span>
+      {/* All games — omitted when the featured game is the only one. */}
+      {supporting.length > 0 && (
+        <div style={{ padding: "26px 20px 0" }}>
+          <div className="hair-b flex items-center justify-between pb-2">
+            <span className="strap">All games</span>
+            <Link href="/archive" className="link-meta flex items-center gap-1">
+              Archive
+              <ArrowRight size={12} strokeWidth={2} />
             </Link>
-          ))}
+          </div>
+          <div className="hairgrid mt-px grid-cols-2">
+            {supporting.map(({ config, gridMeta }) => (
+              <Link
+                key={config.id}
+                href={`/games/${config.id}`}
+                className="row-hover flex flex-col"
+                style={{ padding: "16px 14px", minHeight: 104 }}
+              >
+                <Swatch size={26} />
+                <span
+                  className="display mt-auto"
+                  style={{ paddingTop: 12, fontSize: 16, lineHeight: 1.15 }}
+                >
+                  {config.title}
+                </span>
+                <span
+                  style={{
+                    marginTop: 5,
+                    fontFamily: "var(--font-ui)",
+                    fontSize: 11.5,
+                    color: "var(--color-ink-2)",
+                  }}
+                >
+                  {gridMeta}
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* In-feed ad, between decisions — never mid-solve. */}
       <div style={{ padding: "26px 20px 0" }}>

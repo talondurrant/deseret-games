@@ -15,10 +15,27 @@ export interface PlayResult {
   moveCount: number;
 }
 
+/** How far through the puzzle the reader is, in the game's own unit. */
+export interface PlayProgress {
+  done: number;
+  total: number;
+}
+
+/** What a game wants shown on its results card and in its share text. */
+export interface ResultSummary {
+  /** Extra stats beside Time and Streak, e.g. `{ label: "Score", value: "4/5" }`. */
+  stats?: Array<{ label: string; value: string }>;
+  /** Extra share lines, e.g. an emoji grid. */
+  share?: string[];
+}
+
 /**
  * The only thing each game implements. Everything else — timing, persistence,
  * status transitions, resume — is shared. Board and Move are game-specific and
  * must be JSON-serializable.
+ *
+ * The chrome never looks inside `Board`: the progress strip, hub, archive and
+ * results card read `progress` and `summary` only.
  */
 export interface GameRules<Puzzle, Board, Move> {
   gameId: string;
@@ -31,6 +48,10 @@ export interface GameRules<Puzzle, Board, Move> {
   applyMove(board: Board, move: Move, puzzle: Puzzle): "won" | "lost" | void;
   /** Bump when board shape changes incompatibly; invalidates stale saves. */
   version: number;
+  /** Pure. Drives the progress strip and the hub/archive "Unfinished" lines. */
+  progress(board: Board, puzzle: Puzzle): PlayProgress;
+  /** Pure. Called once the game has ended. */
+  summary?(board: Board, puzzle: Puzzle, result: PlayResult): ResultSummary;
 }
 
 export interface PlayState<Board, Move> {
@@ -164,6 +185,9 @@ export function createPlayStore<Puzzle, Board, Move>(
           board: s.board,
           moves: s.moves,
           elapsedMs: s.elapsedMs,
+          // A snapshot for `peekPlay`, so the hub and archive can show
+          // "Unfinished · 9 of 32" without knowing the board's shape.
+          progress: rules.progress(s.board as Board, puzzle),
         }),
         // A stored game is never "in progress" across a reload — treat resume
         // as a fresh timer segment so a reader who closed the tab overnight
@@ -186,6 +210,13 @@ export function createPlayStore<Puzzle, Board, Move>(
 // --- React wiring -----------------------------------------------------------
 
 const PlayStoreContext = createContext<PlayStore<unknown, unknown> | null>(null);
+
+interface PlayRuntime {
+  rules: GameRules<unknown, unknown, unknown>;
+  puzzle: unknown;
+}
+
+const PlayRuntimeContext = createContext<PlayRuntime | null>(null);
 
 /**
  * The store is created once per mount, from a lazy `useState` initializer. A
@@ -221,11 +252,32 @@ export function PlayStoreProvider<Puzzle, Board, Move>({
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [store]);
 
+  const [runtime] = useState<PlayRuntime>(() => ({
+    rules: rules as GameRules<unknown, unknown, unknown>,
+    puzzle,
+  }));
+
   return (
-    <PlayStoreContext.Provider value={store as PlayStore<unknown, unknown>}>
-      {children}
-    </PlayStoreContext.Provider>
+    <PlayRuntimeContext.Provider value={runtime}>
+      <PlayStoreContext.Provider value={store as PlayStore<unknown, unknown>}>
+        {children}
+      </PlayStoreContext.Provider>
+    </PlayRuntimeContext.Provider>
   );
+}
+
+/** The rules and puzzle the current play store was built from. */
+export function usePlayRuntime(): PlayRuntime {
+  const runtime = useContext(PlayRuntimeContext);
+  if (!runtime) throw new Error("usePlayRuntime must be used inside <PlayStoreProvider>");
+  return runtime;
+}
+
+/** Live progress, computed by the game's own rules. */
+export function usePlayProgress(): PlayProgress {
+  const { rules, puzzle } = usePlayRuntime();
+  const board = usePlay<unknown, unknown, unknown>((s) => s.board);
+  return rules.progress(board, puzzle);
 }
 
 export function usePlay<Board, Move, T>(
