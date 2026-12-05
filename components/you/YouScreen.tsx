@@ -7,10 +7,11 @@ import { keys as idbKeys, del as idbDel } from "idb-keyval";
 import SectionHead from "@/components/ui/SectionHead";
 import Newsletter from "@/components/ui/Newsletter";
 import AdSlot from "@/components/ui/AdSlot";
-import Bullet from "@/components/ui/Bullet";
 import { useAds } from "@/components/providers/AppProviders";
 import { useHubModel } from "@/components/hub/useHubModel";
-import { FOOTER_LINKS, SEED_USER } from "@/lib/games/seed";
+import { FOOTER_LINKS } from "@/lib/games/seed";
+import { initialsOf, useReader } from "@/lib/auth/client";
+import { signOutReader } from "@/components/providers/AccountSync";
 import type { PuzzleDate } from "@/lib/games/date";
 
 /**
@@ -50,38 +51,7 @@ export default function YouScreen({ today }: { today: PuzzleDate }) {
         </div>
 
         {/* Account */}
-        <div className="mt-4 flex items-center gap-4 px-5 lg:px-0">
-          <span
-            className="flex shrink-0 items-center justify-center"
-            style={{
-              width: 44,
-              height: 44,
-              border: "1px solid var(--hair-22)",
-              fontFamily: "var(--font-ui)",
-              fontWeight: 600,
-              fontSize: 15,
-            }}
-          >
-            {SEED_USER.initials}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="display" style={{ fontSize: 20, lineHeight: 1.1 }}>
-              {SEED_USER.name}
-            </div>
-            <div
-              style={{
-                marginTop: 3,
-                fontFamily: "var(--font-ui)",
-                fontSize: 12,
-                color: "var(--color-ink-2)",
-              }}
-            >
-              {SEED_USER.subscriber ? "Subscriber" : "Free reader"}
-              <Bullet />
-              {SEED_USER.freePuzzlesRemaining} free puzzles left this week
-            </div>
-          </div>
-        </div>
+        <Account />
 
         <div className="mt-4 px-5 lg:px-0">
           <button type="button" className="btn btn-primary w-full" style={{ height: 48 }}>
@@ -244,6 +214,85 @@ export default function YouScreen({ today }: { today: PuzzleDate }) {
         <AdSlot width={300} height={600} />
         <Newsletter />
       </aside>
+    </div>
+  );
+}
+
+function Account() {
+  const { reader, pending } = useReader();
+  const [signingOut, setSigningOut] = useState(false);
+
+  if (pending) return <div className="mt-4" style={{ height: 44 }} aria-busy="true" />;
+
+  if (!reader) {
+    return (
+      <div className="mt-4 px-5 lg:px-0">
+        <p className="deck" style={{ fontSize: 15 }}>
+          You&rsquo;re playing as a guest. Your record lives in this browser only &mdash; sign
+          in to keep it on every device.
+        </p>
+        <div className="mt-4 flex gap-2.5">
+          <Link
+            href="/sign-in?next=/you"
+            className="btn btn-outline flex-1"
+            style={{ height: 48 }}
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/sign-up?next=/you"
+            className="btn btn-outline flex-1"
+            style={{ height: 48 }}
+          >
+            Create account
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 flex items-center gap-4 px-5 lg:px-0">
+      <span
+        className="flex shrink-0 items-center justify-center"
+        style={{
+          width: 44,
+          height: 44,
+          border: "1px solid var(--hair-22)",
+          fontFamily: "var(--font-ui)",
+          fontWeight: 600,
+          fontSize: 15,
+        }}
+      >
+        {initialsOf(reader)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="display truncate" style={{ fontSize: 20, lineHeight: 1.1 }}>
+          {reader.name}
+        </div>
+        <div
+          className="truncate"
+          style={{
+            marginTop: 3,
+            fontFamily: "var(--font-ui)",
+            fontSize: 12,
+            color: "var(--color-ink-2)",
+          }}
+        >
+          {reader.email}
+        </div>
+      </div>
+      <button
+        type="button"
+        disabled={signingOut}
+        onClick={async () => {
+          setSigningOut(true);
+          await signOutReader().catch(() => setSigningOut(false));
+        }}
+        className="link-meta shrink-0"
+      >
+        {signingOut ? "Signing out…" : "Sign out"}
+      </button>
     </div>
   );
 }

@@ -24,6 +24,13 @@ export interface ProfileState {
 
 export interface ProfileActions {
   record(date: PuzzleDate, result: PlayResult): void;
+  /**
+   * Fold in records from elsewhere (the reader's account). Existing local
+   * records win for the same date; streaks are recomputed from the result.
+   */
+  merge(records: Record<PuzzleDate, DayRecord>): void;
+  /** Forget everything — on sign-out, so the next reader starts clean. */
+  clear(): void;
   /** Streak decays with time even if the reader never opens the app. */
   streakAsOf(today: PuzzleDate): number;
   setHydrated(): void;
@@ -68,6 +75,24 @@ function createProfileStore(gameId: string): ProfileStore {
           });
         },
 
+        merge(records) {
+          set((s) => {
+            for (const [date, record] of Object.entries(records)) {
+              if (!s.history[date]) s.history[date] = record;
+            }
+            Object.assign(s, streaksFrom(s.history));
+          });
+        },
+
+        clear() {
+          set((s) => {
+            s.history = {};
+            s.currentStreak = 0;
+            s.maxStreak = 0;
+            s.lastPlayed = null;
+          });
+        },
+
         streakAsOf(today) {
           const { lastPlayed, currentStreak, history } = get();
           if (!lastPlayed || currentStreak === 0) return 0;
@@ -103,6 +128,46 @@ function createProfileStore(gameId: string): ProfileStore {
       },
     ),
   );
+}
+
+/**
+ * Streaks recomputed from a whole history, matching what `record` builds up
+ * one day at a time: consecutive daily wins extend the run, and a loss or a
+ * skipped day ends it.
+ */
+export function streaksFrom(
+  history: Record<PuzzleDate, DayRecord>,
+): Pick<ProfileState, "currentStreak" | "maxStreak" | "lastPlayed"> {
+  const dates = Object.keys(history).sort();
+  let run = 0;
+  let maxStreak = 0;
+  let previous: PuzzleDate | null = null;
+
+  for (const date of dates) {
+    if (!history[date].won) run = 0;
+    else if (previous && daysBetween(previous, date) === 1 && run > 0) run += 1;
+    else run = 1;
+    maxStreak = Math.max(maxStreak, run);
+    previous = date;
+  }
+
+  return { currentStreak: run, maxStreak, lastPlayed: previous };
+}
+
+/**
+ * Wait for a store to finish reading IndexedDB, so a merge never races the
+ * rehydrate and gets overwritten by it.
+ */
+export function whenHydrated(store: ProfileStore): Promise<void> {
+  if (store.getState().hydrated) return Promise.resolve();
+  return new Promise((resolve) => {
+    const unsubscribe = store.subscribe((state) => {
+      if (state.hydrated) {
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
 }
 
 /**

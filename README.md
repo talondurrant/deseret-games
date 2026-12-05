@@ -36,6 +36,26 @@ current. Neon Auth's tables live in the `neon_auth` schema and are left alone.
 Without `DATABASE_URL` the app still runs, serving each placeholder module's
 sample puzzle.
 
+## Accounts
+
+Neon Auth (managed Better Auth): email + password, or Google via Neon's shared
+credentials. Users and sessions live in the database's `neon_auth` schema.
+
+- **Guests play without an account.** Their record stays in IndexedDB.
+- **Signing in uploads it.** `AccountSync` pushes local results the account
+  lacks and pulls the account's record into the local stores, so stats follow
+  the reader between browsers. Finished puzzles are saved as they happen.
+- **Signing out clears this browser's record**; in-progress puzzles stay.
+- **Admins** have `role = 'admin'` on their user row:
+  `pnpm make-admin you@example.com` (add `--revoke` to remove).
+
+Everything goes through `lib/auth/` — `session.ts` (`currentReader`,
+`requireAdmin`) on the server and `client.ts` (`useReader`) in the browser —
+so replacing Neon Auth with Deseret's own login touches one folder.
+
+Neon Auth only accepts sign-ins from trusted origins. Localhost is allowed;
+add each deployed domain in the Neon console.
+
 ## Routes
 
 | Route | Mock | Notes |
@@ -47,6 +67,7 @@ sample puzzle.
 | `/archive` | `2a` archive | Calendar scoped to one game by the filter chips |
 | `/stats` | `2a` stats | KPI quad, solve-time chart, by-game table |
 | `/you` | — | The fourth tab, which the handoff names but never draws |
+| `/sign-in`, `/sign-up` | — | `?next=` returns the reader where they were |
 
 The installed games (`beehive`, `mini`, `crossword`, `sudoku`, `trivia`) are a
 **placeholder lineup**, not the real games. They all run the placeholder engine.

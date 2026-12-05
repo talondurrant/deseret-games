@@ -11,6 +11,7 @@ import {
 } from "react";
 import { FEATURED_GAME_ID } from "@/lib/games/registry";
 import HelpSheet from "@/components/ui/HelpSheet";
+import AccountSync from "./AccountSync";
 import {
   getShowAds,
   getShowAdsServer,
@@ -66,6 +67,7 @@ export default function AppProviders({ children }: { children: ReactNode }) {
     <AdsContext.Provider value={ads}>
       <HelpContext.Provider value={help}>
         {children}
+        <AccountSync />
         {helpGameId && (
           <HelpSheet
             gameId={helpGameId}

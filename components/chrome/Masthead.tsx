@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HelpCircle } from "lucide-react";
+import { HelpCircle, User } from "lucide-react";
 import Wordmark from "@/components/ui/Wordmark";
 import { useHelp } from "@/components/providers/AppProviders";
 import { formatDatelineLong, type PuzzleDate } from "@/lib/games/date";
 import { gameList } from "@/lib/games/registry";
-import { SEED_USER, SITE_SECTIONS } from "@/lib/games/seed";
+import { SITE_SECTIONS } from "@/lib/games/seed";
+import { initialsOf, useReader } from "@/lib/auth/client";
 
 /**
  * The masthead, in both of its forms.
@@ -72,22 +73,7 @@ export default function Masthead({
           >
             <HelpCircle size={19} strokeWidth={1.7} />
           </button>
-          <Link
-            href="/you"
-            aria-label="Your record"
-            className="flex items-center justify-center"
-            style={{
-              width: 30,
-              height: 30,
-              border: "1px solid var(--hair-22)",
-              fontFamily: "var(--font-ui)",
-              fontWeight: 600,
-              fontSize: 11,
-              color: "var(--color-ink)",
-            }}
-          >
-            {SEED_USER.initials}
-          </Link>
+          <AccountBadge />
         </div>
       </div>
 
@@ -153,6 +139,7 @@ export default function Masthead({
                   {link.label}
                 </Link>
               ))}
+              <AccountLink />
               <button
                 type="button"
                 className="btn btn-primary"
@@ -171,5 +158,77 @@ export default function Masthead({
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * Mobile: initials when signed in, a person icon for guests. Both lead to the
+ * You tab, which carries the sign-in prompt for guests.
+ */
+function AccountBadge() {
+  const { reader } = useReader();
+  return (
+    <Link
+      href="/you"
+      aria-label={reader ? `Signed in as ${reader.name}` : "You"}
+      className="flex items-center justify-center"
+      style={{
+        width: 30,
+        height: 30,
+        border: "1px solid var(--hair-22)",
+        fontFamily: "var(--font-ui)",
+        fontWeight: 600,
+        fontSize: 11,
+        color: "var(--color-ink)",
+      }}
+    >
+      {reader ? initialsOf(reader) : <User size={16} strokeWidth={1.7} />}
+    </Link>
+  );
+}
+
+/** Desktop: "Sign in" for guests; initials linking to You once signed in. */
+function AccountLink() {
+  const pathname = usePathname();
+  const { reader, pending } = useReader();
+  // Hold the slot while the session loads so the nav doesn't jump.
+  if (pending) return <span style={{ width: 30 }} aria-hidden />;
+  if (reader) {
+    return (
+      <Link
+        href="/you"
+        aria-label={`Signed in as ${reader.name}`}
+        className="flex items-center justify-center"
+        style={{
+          width: 30,
+          height: 30,
+          border: "1px solid var(--hair-22)",
+          fontFamily: "var(--font-ui)",
+          fontWeight: 600,
+          fontSize: 11,
+          color: "var(--color-ink)",
+        }}
+      >
+        {initialsOf(reader)}
+      </Link>
+    );
+  }
+  const next = pathname && pathname !== "/" && !pathname.startsWith("/sign-") ? pathname : null;
+  return (
+    <Link
+      href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"}
+      style={{
+        fontFamily: "var(--font-ui)",
+        fontWeight: 600,
+        fontSize: 12,
+        letterSpacing: "0.08em",
+        textTransform: "uppercase",
+        color: "var(--color-ink)",
+        paddingBottom: 3,
+        borderBottom: "2px solid transparent",
+      }}
+    >
+      Sign in
+    </Link>
   );
 }

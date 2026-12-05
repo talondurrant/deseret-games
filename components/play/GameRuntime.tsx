@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { PlayStoreProvider, usePlay, type PlayResult } from "@/lib/games/playStore";
 import { getProfileStore } from "@/lib/games/profileStore";
+import { saveResult } from "@/app/actions/results";
 import { GAMES, MODULES } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
 import PlayScreen from "./PlayScreen";
@@ -35,7 +36,11 @@ export default function GameRuntime({
   const onFinish = useCallback(
     (result: PlayResult) => {
       // Archive replays shouldn't touch the streak.
-      if (isToday) getProfileStore(gameId).getState().record(date, result);
+      if (isToday) {
+        getProfileStore(gameId).getState().record(date, result);
+        // No-op for guests; for a signed-in reader, the account's copy.
+        void saveResult({ gameId, date, ...result }).catch(() => {});
+      }
       window.dispatchEvent(
         new CustomEvent("game:complete", { detail: { gameId, date, ...result } }),
       );
