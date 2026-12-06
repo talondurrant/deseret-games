@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import { INK } from "./art/palette";
 
 /**
  * The how-to-play demo player. A game scripts a tiny example puzzle as a list
  * of frames, each held for `ms` and belonging to one captioned beat; the
- * player steps through them on a loop and draws whatever `render` returns for
- * the current frame. The beats double as the demo's chapter dots, so a reader
- * can jump straight to the part they missed.
+ * player plays one beat's frames, then holds on its last frame until the
+ * reader taps Next, so each step is read at the reader's own pace. It draws
+ * whatever `render` returns for the current frame. The beats double as the
+ * demo's chapter dots, so a reader can jump to any step, or replay one.
  *
  * Frames are whole board states rather than tweens, so the boards' own CSS
  * transitions do the in-betweening and reduced motion degrades to a slideshow.
@@ -39,14 +41,26 @@ export default function DemoPlayer<F extends DemoFrame>({
   label: string;
 }) {
   const [index, setIndex] = useState(0);
+  // Bumped on a jump or replay to remount the board, so it starts the beat
+  // fresh rather than transitioning backwards (and replays a one-frame beat).
+  const [run, setRun] = useState(0);
   const frame = frames[index];
+  /** The beat has played out and is waiting for Next. */
+  const done = frames[index + 1]?.beat !== frame.beat;
+  const last = frame.beat === beats.length - 1;
 
   useEffect(() => {
-    const id = window.setTimeout(() => setIndex((i) => (i + 1) % frames.length), frames[index].ms);
+    if (done) return;
+    const id = window.setTimeout(() => setIndex((i) => i + 1), frames[index].ms * SLOW);
     return () => window.clearTimeout(id);
-  }, [index, frames]);
+  }, [index, frames, done]);
 
-  const jump = (beat: number) => setIndex(Math.max(0, frames.findIndex((f) => f.beat === beat)));
+  const jump = (beat: number) => {
+    setIndex(Math.max(0, frames.findIndex((f) => f.beat === beat)));
+    setRun((r) => r + 1);
+  };
+  // Carry straight on from a finished step; anything else restarts the board.
+  const next = () => (done && !last ? setIndex(index + 1) : jump(last ? 0 : frame.beat + 1));
   const { title, text } = beats[frame.beat];
 
   return (
@@ -58,7 +72,7 @@ export default function DemoPlayer<F extends DemoFrame>({
         style={{ height: 228, padding: 14, border: "1px solid var(--hair)" }}
       >
         <style>{CSS}</style>
-        <div className="relative h-full w-full">{render(frame, index)}</div>
+        <div key={run} className="relative h-full w-full">{render(frame, index)}</div>
       </div>
 
       <div className="flex items-start gap-3" style={{ marginTop: 14, minHeight: 62 }}>
@@ -87,27 +101,52 @@ export default function DemoPlayer<F extends DemoFrame>({
         </div>
       </div>
 
-      <div className="flex justify-center" style={{ gap: 6, marginTop: 8 }}>
-        {beats.map((b, i) => (
-          <button
-            key={b.title}
-            type="button"
-            onClick={() => jump(i)}
-            aria-label={`Step ${i + 1}: ${b.title}`}
-            aria-current={i === frame.beat ? "step" : undefined}
-            className="demo-dot"
-            style={{
-              width: i === frame.beat ? 22 : 8,
-              height: 8,
-              borderRadius: 4,
-              background: i === frame.beat ? "var(--color-ink)" : "var(--hair-14)",
-            }}
-          />
-        ))}
+      <div className="flex items-center justify-between" style={{ marginTop: 8 }}>
+        <button
+          type="button"
+          onClick={() => jump(frame.beat)}
+          aria-label="Replay this step"
+          className="p-1 text-ink-2 transition-colors hover:text-true"
+        >
+          <RotateCcw size={16} strokeWidth={1.8} />
+        </button>
+
+        <div className="flex justify-center" style={{ gap: 6 }}>
+          {beats.map((b, i) => (
+            <button
+              key={b.title}
+              type="button"
+              onClick={() => jump(i)}
+              aria-label={`Step ${i + 1}: ${b.title}`}
+              aria-current={i === frame.beat ? "step" : undefined}
+              className="demo-dot"
+              style={{
+                width: i === frame.beat ? 22 : 8,
+                height: 8,
+                borderRadius: 4,
+                background: i === frame.beat ? "var(--color-ink)" : "var(--hair-14)",
+              }}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={next}
+          data-ready={done || undefined}
+          className={`demo-next flex items-center gap-1 transition-colors hover:text-true ${done ? "text-true" : "text-ink-2"}`}
+          style={{ fontFamily: "var(--font-ui)", fontWeight: 600, fontSize: 13, padding: "4px 2px" }}
+        >
+          {last ? "Again" : "Next"}
+          <ArrowRight size={15} strokeWidth={2} />
+        </button>
       </div>
     </div>
   );
 }
+
+/** Stretches every frame's hold, so each step's animation is easy to follow. */
+const SLOW = 1.35;
 
 /**
  * Where the demo's reader is touching, in board units. It glides between
@@ -163,6 +202,11 @@ export function Overlay({ viewBox, children }: { viewBox: string; children: Reac
 }
 
 const CSS = `
+.demo-next[data-ready] { animation: demo-nudge 1.8s var(--ease) 0.6s infinite; }
+@keyframes demo-nudge {
+  0%, 70%, 100% { transform: translateX(0); }
+  82% { transform: translateX(3px); }
+}
 .demo-dot { transition: width 220ms var(--ease), background-color 220ms var(--ease); }
 .demo-pointer { transition: transform 360ms var(--ease), opacity 200ms; }
 .demo-finger { transition: r 140ms var(--ease); }
@@ -173,6 +217,7 @@ const CSS = `
 }
 @media (prefers-reduced-motion: reduce) {
   .demo-dot, .demo-pointer, .demo-finger { transition: none; }
+  .demo-next[data-ready] { animation: none; }
   .demo-ripple { animation: none; opacity: 0; }
 }
 `;
