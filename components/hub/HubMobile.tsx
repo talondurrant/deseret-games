@@ -39,12 +39,6 @@ export default function HubMobile({
         <TodayProgress states={all.map((g) => g.status)} className="mt-3" />
       </div>
 
-      {allSolved && (
-        <div style={{ padding: "20px 20px 4px" }}>
-          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
-        </div>
-      )}
-
       {/* Hero game card */}
       <div style={{ padding: "16px 20px 0" }}>
         <div style={{ border: "1px solid var(--hair-14)" }}>
@@ -138,6 +132,12 @@ export default function HubMobile({
               </Link>
             ))}
           </div>
+        </div>
+      )}
+
+      {allSolved && (
+        <div style={{ padding: "26px 20px 0" }}>
+          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
         </div>
       )}
 

@@ -39,12 +39,6 @@ export default function HubDesktop({
       />
       <TodayProgress states={all.map((g) => g.status)} className="mt-4" />
 
-      {allSolved && (
-        <div className="mt-6">
-          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} wide />
-        </div>
-      )}
-
       {/* With a single game installed, the hero takes the full width. */}
       <div
         className="mt-6 grid gap-6"
@@ -111,6 +105,12 @@ export default function HubDesktop({
           </div>
         )}
       </div>
+
+      {allSolved && (
+        <div className="mt-8">
+          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} wide />
+        </div>
+      )}
 
       <div className="mt-7">
         <AdSlot width={728} height={90} note="between hub sections" fullWidth />
