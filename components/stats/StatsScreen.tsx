@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
@@ -9,13 +9,19 @@ import SubscribePrompt from "@/components/ui/SubscribePrompt";
 import { PageLayout } from "@/components/chrome/AppShell";
 import { GAMES, gameList } from "@/lib/games/registry";
 import { formatShortClock } from "@/lib/games/format";
-import { formatShortDate, type PuzzleDate } from "@/lib/games/date";
+import { formatShortDate, startOfMonth, type PuzzleDate } from "@/lib/games/date";
+import { useAggregateStats, useAllHistories } from "@/lib/games/record";
 import type { Board, Leaderboard } from "@/lib/leaderboard";
 
 /**
  * The public stats page: how the section is doing today, and who's on top —
  * today's fastest per game, the longest running streaks, and the most solved
  * this month. The reader's own record is on /you.
+ *
+ * Guests never reach the boards — their results live only in this browser —
+ * so for them the page shows where those results *would* rank, marked as not
+ * saved, alongside the ask to sign up. Signing up uploads that local history
+ * (see `AccountSync`), so the streak they see here is the one they keep.
  */
 export default function StatsScreen({
   today,
@@ -33,6 +39,8 @@ export default function StatsScreen({
     new Date(`${today}T12:00:00Z`),
   );
   const topStreak = board.streaks.top[0]?.value ?? 0;
+  const guest = useGuestRecord(today, signedIn);
+  const guestFastest = guest?.fastest[gameId] ?? null;
 
   return (
     <PageLayout>
@@ -62,18 +70,7 @@ export default function StatsScreen({
 
       {!signedIn && (
         <div className="mt-6 px-5 lg:px-0">
-          <div className="flex items-center justify-between gap-4 bg-tint" style={{ padding: "14px 16px" }}>
-            <p className="deck" style={{ fontSize: 14 }}>
-              Sign in and your solves count toward the boards.
-            </p>
-            <Link
-              href="/sign-in?next=/stats"
-              className="btn btn-primary shrink-0"
-              style={{ height: 36, padding: "0 16px", fontSize: 12 }}
-            >
-              Sign in
-            </Link>
-          </div>
+          <GuestPrompt streak={guest?.streak ?? 0} played={guest?.played ?? 0} />
         </div>
       )}
 
@@ -128,6 +125,7 @@ export default function StatsScreen({
         <BoardList
           board={game.fastest}
           format={formatShortClock}
+          guest={guestFastest !== null ? { value: guestFastest, lowerIsBetter: true } : null}
           empty={
             <>
               No one has solved today&rsquo;s {GAMES[gameId].shortTitle} yet.{" "}
@@ -148,6 +146,7 @@ export default function StatsScreen({
           <BoardList
             board={board.streaks}
             format={(n) => `${n} ${n === 1 ? "day" : "days"}`}
+            guest={guest?.streak ? { value: guest.streak, lowerIsBetter: false } : null}
             empty="No streaks running yet."
           />
         </section>
@@ -158,6 +157,7 @@ export default function StatsScreen({
           <BoardList
             board={board.mostSolved}
             format={(n) => `${n} ${n === 1 ? "puzzle" : "puzzles"}`}
+            guest={guest?.monthSolved ? { value: guest.monthSolved, lowerIsBetter: false } : null}
             empty={`Nothing solved in ${month} yet.`}
           />
         </section>
@@ -172,16 +172,26 @@ export default function StatsScreen({
   );
 }
 
+interface GuestScore {
+  value: number;
+  lowerIsBetter: boolean;
+}
+
 function BoardList({
   board,
   format,
+  guest,
   empty,
 }: {
   board: Board;
   format: (value: number) => string;
+  /** A guest's local result, slotted in where it would rank. */
+  guest?: GuestScore | null;
   empty: React.ReactNode;
 }) {
-  if (board.top.length === 0) {
+  const { rows, outside } = useMemo(() => placeGuest(board, guest ?? null), [board, guest]);
+
+  if (rows.length === 0 && !outside) {
     return (
       <p className="deck mt-4" style={{ fontSize: 14 }}>
         {empty}
@@ -189,12 +199,13 @@ function BoardList({
     );
   }
 
+  const below = outside ?? board.you;
   return (
     <ol className="mt-1">
-      {board.top.map((row, i) => (
+      {rows.map((row, i) => (
         <Row key={`${row.rank}-${row.name}-${i}`} row={row} format={format} first={i === 0} />
       ))}
-      {board.you && (
+      {below && (
         <>
           <li
             aria-hidden
@@ -203,11 +214,41 @@ function BoardList({
           >
             &middot;&middot;&middot;
           </li>
-          <Row row={board.you} format={format} />
+          <Row row={below} format={format} />
         </>
       )}
     </ol>
   );
+}
+
+type DisplayRow = Board["top"][number] & { guest?: boolean };
+
+/**
+ * Competition ranking with one more entrant: rows the guest beats drop a
+ * rank, ties share it. Inside the top the guest is spliced in; below it they
+ * get their own row after the break, like a signed-in reader's.
+ */
+function placeGuest(
+  board: Board,
+  guest: GuestScore | null,
+): { rows: DisplayRow[]; outside: DisplayRow | null } {
+  if (!guest) return { rows: board.top, outside: null };
+  const beats = (a: number, b: number) => (guest.lowerIsBetter ? a < b : a > b);
+
+  const rank = board.scores.filter((v) => beats(v, guest.value)).length + 1;
+  const row: DisplayRow = { rank, name: "You", value: guest.value, you: true, guest: true };
+  const rows: DisplayRow[] = board.top.map((r) =>
+    beats(guest.value, r.value) ? { ...r, rank: r.rank + 1 } : r,
+  );
+
+  const at = rows.findIndex((r) => beats(guest.value, r.value));
+  if (at !== -1) {
+    rows.splice(at, 0, row);
+    return { rows, outside: null };
+  }
+  // Behind everyone shown: next in line if the board is short, else below the break.
+  if (board.scores.length === board.top.length) return { rows: [...rows, row], outside: null };
+  return { rows, outside: row };
 }
 
 function Row({
@@ -215,7 +256,7 @@ function Row({
   format,
   first = false,
 }: {
-  row: Board["top"][number];
+  row: DisplayRow;
   format: (value: number) => string;
   first?: boolean;
 }) {
@@ -223,11 +264,14 @@ function Row({
     <li
       className="flex items-baseline gap-3"
       style={{
-        // The reader's row is a yellow band that bleeds 10px past the column.
+        // The reader's row is a yellow band that bleeds 10px past the column;
+        // a guest's is outlined instead, since it isn't really on the board.
         padding: row.you ? "11px 10px" : "11px 0",
         margin: row.you ? "0 -10px" : undefined,
         borderTop: first || row.you ? undefined : "1px solid var(--hair)",
-        background: row.you ? "var(--color-accent)" : undefined,
+        background: row.guest ? "rgba(255,210,23,.22)" : row.you ? "var(--color-accent)" : undefined,
+        outline: row.guest ? "1.5px dashed var(--color-ink)" : undefined,
+        outlineOffset: -1.5,
       }}
     >
       <span
@@ -244,10 +288,20 @@ function Row({
       </span>
       <span className="min-w-0 flex-1 truncate" style={{ fontFamily: "var(--font-text)", fontSize: 15 }}>
         {row.name}
-        {row.you && (
-          <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, fontWeight: 600, marginLeft: 6 }}>
-            (you)
-          </span>
+        {row.guest ? (
+          <Link
+            href="/sign-up?next=/stats"
+            className="underline"
+            style={{ fontFamily: "var(--font-ui)", fontSize: 11, fontWeight: 600, marginLeft: 8 }}
+          >
+            Not saved &middot; Sign up
+          </Link>
+        ) : (
+          row.you && (
+            <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, fontWeight: 600, marginLeft: 6 }}>
+              (you)
+            </span>
+          )
         )}
       </span>
       <span
@@ -257,5 +311,67 @@ function Row({
         {format(row.value)}
       </span>
     </li>
+  );
+}
+
+/**
+ * What a guest's local record would put on the boards: today's solve time per
+ * game, their running streak, and this month's solves. Null for a signed-in
+ * reader, whose results are on the boards for real.
+ */
+function useGuestRecord(today: PuzzleDate, signedIn: boolean) {
+  const histories = useAllHistories();
+  const { currentStreak } = useAggregateStats(today);
+
+  return useMemo(() => {
+    if (signedIn) return null;
+    const monthStart = startOfMonth(today);
+    const fastest: Record<string, number> = {};
+    let monthSolved = 0;
+    let played = 0;
+    for (const [gameId, { history }] of Object.entries(histories)) {
+      for (const [date, record] of Object.entries(history)) {
+        played += 1;
+        if (record.won && date >= monthStart && date <= today) monthSolved += 1;
+      }
+      if (history[today]?.won) fastest[gameId] = history[today].elapsedMs;
+    }
+    return { fastest, streak: currentStreak, monthSolved, played };
+  }, [histories, currentStreak, signedIn, today]);
+}
+
+/**
+ * The ask, written from what the guest has actually done on this device —
+ * a streak is a much better reason to sign up than "create an account".
+ */
+function GuestPrompt({ streak, played }: { streak: number; played: number }) {
+  const hed =
+    streak > 1
+      ? `You’re on a ${streak}-day streak — on this device only.`
+      : played > 0
+        ? "Your results are only saved on this device."
+        : "Get your name on the boards.";
+  const deck =
+    played > 0
+      ? "Sign up free to save your streak and every result, put your name on these boards, and pick up on any device. Everything you’ve played here comes with you."
+      : "Sign up free and your solve times and streak count toward the boards — and follow you to any device.";
+
+  return (
+    <div className="bg-tint" style={{ padding: "18px 18px 18px", borderLeft: "4px solid var(--color-accent)" }}>
+      <p className="display" style={{ fontSize: 20, lineHeight: 1.2 }}>
+        {hed}
+      </p>
+      <p className="deck" style={{ marginTop: 6, fontSize: 14 }}>
+        {deck}
+      </p>
+      <div className="mt-4 flex items-center gap-4">
+        <Link href="/sign-up?next=/stats" className="btn btn-primary" style={{ height: 40, padding: "0 20px", fontSize: 13 }}>
+          Sign up to save it
+        </Link>
+        <Link href="/sign-in?next=/stats" className="link-meta" style={{ fontSize: 13 }}>
+          I have an account
+        </Link>
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { syncResults, type ResultInput } from "@/app/actions/results";
 import { authClient, useReader } from "@/lib/auth/client";
 import { getProfileStore, whenHydrated, type DayRecord } from "@/lib/games/profileStore";
@@ -14,9 +15,14 @@ import { GAME_ORDER } from "@/lib/games/registry";
  * account lacks (this is how a guest's history joins the account on sign-in),
  * then pull the account's full record into the local stores, so stats and
  * streaks include play from other browsers.
+ *
+ * If anything was uploaded, server-rendered views (the stats boards) are
+ * refreshed, so a guest who just signed up sees their streak land on the board
+ * without reloading.
  */
 export default function AccountSync() {
   const { reader } = useReader();
+  const router = useRouter();
   const syncedFor = useRef<string | null>(null);
 
   useEffect(() => {
@@ -41,8 +47,9 @@ export default function AccountSync() {
       for (const [gameId, store] of stores) {
         if (byGame[gameId]) store.getState().merge(byGame[gameId]);
       }
+      if (local.length > 0) router.refresh();
     })();
-  }, [reader]);
+  }, [reader, router]);
 
   return null;
 }

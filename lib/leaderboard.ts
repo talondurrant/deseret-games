@@ -26,6 +26,11 @@ export interface Board {
   top: BoardRow[];
   /** The reader's own row when they're ranked but outside the top. */
   you: BoardRow | null;
+  /**
+   * Every ranked value, best first. Names stay on the server; this is only so
+   * a guest's local results can be slotted in where they would rank.
+   */
+  scores: number[];
 }
 
 export interface GameToday {
@@ -146,6 +151,7 @@ function rank(
   return {
     top: top.map(strip),
     you: mine && !top.includes(mine) ? strip(mine) : null,
+    scores: ranked.map((r) => r.value),
   };
 }
 
