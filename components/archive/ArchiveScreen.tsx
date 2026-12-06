@@ -7,7 +7,7 @@ import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
 import SubscribePrompt from "@/components/ui/SubscribePrompt";
 import { PageLayout } from "@/components/chrome/AppShell";
-import { Swatch } from "@/components/ui/Placeholder";
+import { GameMark } from "@/components/ui/GameArt";
 import { dayCellStyle, Legend } from "@/components/ui/DayCell";
 import { gameList, GAMES } from "@/lib/games/registry";
 import { dayStatus, useAllHistories, useUnfinished } from "@/lib/games/record";
@@ -185,7 +185,7 @@ export default function ArchiveScreen({ today }: { today: PuzzleDate }) {
                 className="flex items-center gap-3.5 py-3.5"
                 style={{ borderTop: i === 0 ? undefined : "1px solid var(--hair)" }}
               >
-                <Swatch size={44}>{dayOfMonth(entry.date)}</Swatch>
+                <GameMark gameId={entry.gameId} size={44} />
                 <div className="min-w-0 flex-1">
                   <div className="display truncate" style={{ fontSize: 16 }}>
                     {rowLabel(entry.date, today, game.shortTitle)}

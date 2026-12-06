@@ -12,6 +12,7 @@ import {
   type ScoutPuzzle,
   type Trail,
 } from "./engine";
+import BoardFrame from "../shared/BoardFrame";
 import Meadow from "./Meadow";
 
 /**
@@ -106,57 +107,43 @@ export default function ScoutBoardView({ config, puzzle: rawPuzzle }: BoardProps
   const statusLine = won
     ? "Trail complete. The hive can follow you home."
     : trail.path.length === 0
-      ? `Start at the hive · ${flowers}`
+      ? "Start at the hive. Drag through the meadow and back."
       : trail.closed
-        ? `Loop closed — check the flowers · ${flowers}`
-        : `Loop open · ${flowers}`;
+        ? satisfied === total
+          ? "Loop closed."
+          : "Loop closed — some flowers still want more trail beside them."
+        : "Keep going — the trail has to come back to the hive.";
 
   return (
-    <>
-      <div
-        className="canvas-box"
-        style={{ ["--canvas-h" as string]: `${config.canvas.h}px` }}
-      >
-        <div className="absolute inset-2 lg:inset-4">
-          <Meadow
-            layout={puzzle}
-            path={trail.path}
-            closed={trail.closed}
-            celebrate={won}
-            disabled={won}
-            label={`Meadow, ${puzzle.width} by ${puzzle.height}. ${statusLine}`}
-            onCellDown={onCellDown}
-            onCellEnter={onCellEnter}
-            onRelease={onRelease}
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-col items-center gap-3 px-4 lg:mt-6 lg:px-0">
-        <p
-          role="status"
-          aria-live="polite"
-          style={{
-            fontFamily: "var(--font-ui)",
-            fontWeight: 600,
-            fontSize: 13,
-            color: won ? "var(--color-true)" : "var(--color-ink-2)",
-            textAlign: "center",
-          }}
-        >
-          {statusLine}
-        </p>
+    <BoardFrame
+      config={config}
+      headline={won ? "Home again" : "Scout the meadow"}
+      stats={[["Flowers", `${satisfied}/${total}`]]}
+      hint={statusLine}
+      controls={
         <button
           type="button"
           onClick={() => commit({ path: [], closed: false })}
           disabled={won || board.path.length === 0}
-          className="btn btn-outline w-full lg:w-auto lg:px-[26px]"
+          className="btn btn-outline flex-1 lg:flex-none lg:px-[26px]"
           style={{ height: 50 }}
         >
           Clear trail
         </button>
-      </div>
-    </>
+      }
+    >
+      <Meadow
+        layout={puzzle}
+        path={trail.path}
+        closed={trail.closed}
+        celebrate={won}
+        disabled={won}
+        label={`Meadow, ${puzzle.width} by ${puzzle.height}. ${flowers} satisfied. ${statusLine}`}
+        onCellDown={onCellDown}
+        onCellEnter={onCellEnter}
+        onRelease={onRelease}
+      />
+    </BoardFrame>
   );
 }
 

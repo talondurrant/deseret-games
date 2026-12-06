@@ -7,7 +7,7 @@ import AdSlot from "@/components/ui/AdSlot";
 import DailyReminder from "@/components/ui/DailyReminder";
 import SubscribePrompt from "@/components/ui/SubscribePrompt";
 import Bullet from "@/components/ui/Bullet";
-import { ArtPlaceholder, Swatch } from "@/components/ui/Placeholder";
+import { GameCover, GameMark } from "@/components/ui/GameArt";
 import { formatDateline, weekdayIndex, type PuzzleDate } from "@/lib/games/date";
 import { weekClosingLine, type useHubModel } from "./useHubModel";
 
@@ -36,7 +36,7 @@ export default function HubMobile({
       {/* Hero game card */}
       <div style={{ padding: "16px 20px 0" }}>
         <div style={{ border: "1px solid var(--hair-14)" }}>
-          <ArtPlaceholder width={350} height={150} label="Game art placeholder" />
+          <GameCover gameId={featured.config.id} height={150} className="hair-b" />
           <div style={{ padding: "16px 16px 18px" }}>
             <div className="eyebrow">
               {featured.config.title} · {featured.config.cadence}
@@ -93,7 +93,7 @@ export default function HubMobile({
                 className="row-hover flex flex-col"
                 style={{ padding: "16px 14px", minHeight: 104 }}
               >
-                <Swatch size={26} />
+                <GameMark gameId={config.id} size={36} />
                 <span
                   className="display mt-auto"
                   style={{ paddingTop: 12, fontSize: 16, lineHeight: 1.15 }}

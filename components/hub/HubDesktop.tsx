@@ -6,7 +6,7 @@ import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
 import DailyReminder from "@/components/ui/DailyReminder";
 import CoverCard from "@/components/ui/CoverCard";
-import { Swatch } from "@/components/ui/Placeholder";
+import { GameMark } from "@/components/ui/GameArt";
 import { dayCellStyle } from "@/components/ui/DayCell";
 import type { PuzzleDate } from "@/lib/games/date";
 import type { useHubModel } from "./useHubModel";
@@ -60,7 +60,7 @@ export default function HubDesktop({
                 className="row-hover flex items-center gap-4"
                 style={{ padding: "14px 16px" }}
               >
-                <Swatch size={40} />
+                <GameMark gameId={config.id} size={44} />
                 <span className="min-w-0 flex-1">
                   <span
                     className="display block truncate"

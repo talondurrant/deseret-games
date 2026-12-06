@@ -99,8 +99,9 @@ size, which the admin picks; the generated stand-ins grow from Monday to Saturda
 | **Scout** (`games/scout`) | Draw one closed loop from the hive through empty cells so each flower is touched (path cells on its four sides) exactly as many times as it has petals | Time. The payload carries the author's solution so `parsePuzzle` can prove the puzzle solvable; it's stripped before the board sees it |
 
 Each game folder has an `engine.ts` (rules, parser, solver, seeded generator;
-server-safe), `index.ts` (the module), `Board.tsx`, and an `Editor.tsx` for the
-admin with a Generate button and live validation. When nothing is published for
+server-safe), `index.ts` (the module), `Board.tsx`, an `Editor.tsx` for the
+admin with a Generate button and live validation, and an `art.tsx` with its
+cover art and mark. When nothing is published for
 a date, `samplePuzzle` generates one from the date (`games/shared/random.ts`),
 so every reader gets the same stand-in.
 
@@ -112,8 +113,12 @@ games/
   index.ts        Installed games, in display order (first = featured)
   boards.ts       Board components by key, code-split (client)
   editors.ts      Admin editors by key, code-split (client)
+  art.ts          Cover art and marks by game id (server-safe)
   hive/ dance/ scout/  The games
-  shared/         Seeded randomness for the generators
+  shared/
+    random.ts     Seeded randomness for the generators
+    BoardFrame.tsx The frame every board sits in: headline, stats, hint, controls
+    art/          The one palette and the drawing parts every board and cover uses
 lib/games/
   date.ts         Puzzle-date identity in newsroom time + every date format the chrome needs
   storage.ts      IndexedDB (idb-keyval) as a zustand storage, with an in-memory fallback
@@ -127,7 +132,7 @@ lib/leaderboard.ts Public boards from everyone's results (+ demo readers)
   seed.ts         Editorial placeholders + the optional demo history
 components/
   chrome/         Masthead, tab bar, footer, AppShell + PageLayout, Rail
-  ui/             Cover card, section head, ad slot, subscribe prompt, day cell, help sheet
+  ui/             Cover card, game art, section head, ad slot, subscribe prompt, day cell, help sheet
   hub/ play/ archive/ stats/ you/
 ```
 
@@ -147,7 +152,13 @@ A game is a folder under `games/` and touches nothing else:
    - `board` — key into `games/boards.ts`
 2. `games/<id>/Board.tsx` — the play area: canvas, controls, and keyboard.
    Read and write play state with `usePlay`; it receives `config` and `puzzle`.
-3. Add the module to `games/index.ts` and the board to `games/boards.ts`.
+   Wrap it in `BoardFrame` and draw with the parts in `games/shared/art` so it
+   matches the other games.
+3. `games/<id>/art.tsx` — a `Cover` (a 7 × 3 slice of the board) and a `Mark`
+   (one tile), built from the same parts. Without one the game shows grey
+   placeholders.
+4. Add the module to `games/index.ts`, the board to `games/boards.ts`, and the
+   art to `games/art.ts`.
 
 The chrome never reads a board's internals. The progress strip, hub and
 archive "Unfinished" lines, and results card all go through `rules.progress`
@@ -182,7 +193,9 @@ lays out correctly with any number of games, including one.
 
 ### What is deliberately stubbed
 
-- **Game art, photo thumbnails, ad creatives.** Gray-1 placeholders, as drawn.
+- **Ad creatives.** Gray-1 placeholders, as drawn. The "Read next" story
+  thumbnails are drawn stand-ins (`components/ui/StoryThumb.tsx`) until the
+  stories are real.
 - **Demo history.** Set `NEXT_PUBLIC_DEMO_HISTORY=1` to layer a fixture history
   under the real one (12-day streak, ~six months of solves), anchored to today,
   for walkthroughs, and a cast of 32 fixture readers onto the `/stats` boards.
@@ -232,6 +245,31 @@ Tailwind v4 `@theme` block: `accent` `#FFD217`, `ink` `#1E1E1E`, `tint` `#F2F2F2
 editorial and `4px` on inputs only. Poynter Old Style (self-hosted via
 `next/font/local`) for display and body, Source Sans 3 for all UI type. Icons are
 Lucide.
+
+## Game art
+
+Every board and every piece of game art is drawn from one kit in
+`games/shared/art/`, so the games look like a set:
+
+- **One palette** (`palette.ts`): the brand yellow, ink and Gray 1, plus a deeper
+  and a paler honey and a stone grey. Plain hex, so the art also renders in
+  `next/og` images.
+- **One set of parts** (`parts.tsx`) on one scale (a cell is 100 units) and one
+  stroke weight: the rounded tile, the hive, the bee, the flower, the stone and
+  the trail. Hive draws its walls in the gutters between tiles; Dance and Scout
+  put their pieces on the same tiles.
+- **One frame** (`games/shared/BoardFrame.tsx`): headline and running numbers
+  above the board, one line of guidance under it, controls beneath.
+- **Cover art and marks** (`games/<id>/art.tsx`, registered in `games/art.ts`)
+  are composed from those parts: a cover is a 7 × 3 slice of the game's own
+  board, and a mark is its emblem on one tile. Covers fill the hub hero and each
+  game's share image (`app/games/[game]/opengraph-image.tsx`); marks stand in
+  for app icons in the hub lists, the archive, results and how-to-play. On the
+  yellow hero card the art switches to its `accent` tone, where honey cells
+  turn white.
+
+Board tiles are rounded; that's game art. The editorial radius-0 rule still
+holds for everything around the boards.
 
 ## Reference material
 

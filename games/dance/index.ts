@@ -33,7 +33,7 @@ export const danceGame: GameModule<DancePuzzle, DanceBoard, DanceMove> = {
     archiveStart: "2026-01-01",
     editionBase: 1,
     progress: { total: 3, unit: "moves" },
-    canvas: { w: 358, h: 400 },
+    canvas: { w: 358, h: 440 },
     replayLabel: "Replay",
   },
   rules: danceRules("dance"),

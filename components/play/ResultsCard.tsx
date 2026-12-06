@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import AdSlot from "@/components/ui/AdSlot";
 import DailyReminder from "@/components/ui/DailyReminder";
-import { Swatch } from "@/components/ui/Placeholder";
+import { GameMark } from "@/components/ui/GameArt";
+import StoryThumb from "@/components/ui/StoryThumb";
 import { usePlay, usePlayRuntime } from "@/lib/games/playStore";
 import { useAggregateStats } from "@/lib/games/record";
 import { useHubModel } from "@/components/hub/useHubModel";
@@ -75,6 +76,7 @@ export default function ResultsCard({
   return (
     <div className="mx-auto w-full pb-2 lg:max-w-[600px]">
       <div className="hair-b text-center" style={{ padding: "26px 20px 24px" }}>
+        <GameMark gameId={config.id} size={56} className="mx-auto mb-3" />
         <div
           style={{
             fontFamily: "var(--font-ui)",
@@ -153,13 +155,13 @@ export default function ResultsCard({
           <span className="strap">Read next</span>
         </div>
         <div className="mt-2">
-          {SEED_READ_NEXT.map(({ eyebrow, hed }, i) => (
+          {SEED_READ_NEXT.map(({ eyebrow, hed, thumb }, i) => (
             <div
               key={hed}
               className="flex items-start gap-3.5 py-3.5"
               style={{ borderTop: i === 0 ? undefined : "1px solid var(--hair)" }}
             >
-              <Swatch width={76} height={56} />
+              <StoryThumb kind={thumb} width={76} height={56} />
               <div className="min-w-0">
                 <div
                   style={{

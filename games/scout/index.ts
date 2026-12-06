@@ -32,7 +32,7 @@ export const scoutGame: GameModule<ScoutPuzzle, ScoutBoard, ScoutMove> = {
     archiveStart: "2026-01-01",
     editionBase: 1,
     progress: { total: 6, unit: "flowers" },
-    canvas: { w: 358, h: 400 },
+    canvas: { w: 358, h: 440 },
     replayLabel: "Replay",
   },
   rules: scoutRules,

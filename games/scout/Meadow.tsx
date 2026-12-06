@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { Flower, Hive, S, Stone, Tile, Trail } from "../shared/art/parts";
+import { HONEY, INK, TILE } from "../shared/art/palette";
 import { isFlowerCode, touchesOf, type ScoutLayout } from "./engine";
 
 /**
@@ -10,12 +12,7 @@ import { isFlowerCode, touchesOf, type ScoutLayout } from "./engine";
  * parent, which is what differs between playing and authoring.
  */
 
-const S = 100; // one cell, in viewBox units
-const PAD = 8;
-
-const INK = "var(--color-ink)";
-const ACCENT = "var(--color-accent)";
-const OVER = "#c62828";
+const PAD = 4;
 
 export interface MeadowProps {
   layout: ScoutLayout;
@@ -108,8 +105,6 @@ export default function Meadow({
   };
 
   const points = path.map(centre);
-  if (closed && points.length > 0) points.push(points[0]);
-  const polyline = points.map((p) => `${p.x},${p.y}`).join(" ");
   const head = !closed && path.length > 1 ? centre(path[path.length - 1]) : null;
 
   return (
@@ -140,149 +135,39 @@ export default function Meadow({
         }
       `}</style>
 
-      {/* Ground and grid */}
-      <rect x={PAD} y={PAD} width={width * S} height={height * S} fill="var(--color-paper)" />
-      <g stroke="var(--hair)" strokeWidth={2}>
-        {Array.from({ length: width + 1 }, (_, c) => (
-          <line key={`v${c}`} x1={PAD + c * S} y1={PAD} x2={PAD + c * S} y2={PAD + height * S} />
-        ))}
-        {Array.from({ length: height + 1 }, (_, r) => (
-          <line key={`h${r}`} x1={PAD} y1={PAD + r * S} x2={PAD + width * S} y2={PAD + r * S} />
-        ))}
-      </g>
+      {/* Ground: a tile per cell, rocks where nothing can pass */}
+      {[...cells].map((_, cell) => (
+        <Tile key={cell} x={PAD + (cell % width) * S} y={PAD + Math.floor(cell / width) * S} fill={TILE} />
+      ))}
+      {[...cells].map((ch, cell) => (ch === "#" ? <Stone key={cell} {...centre(cell)} variant={cell} /> : null))}
 
-      {/* Meadow dots and obstacles */}
-      {[...cells].map((ch, cell) => {
-        const { x, y } = centre(cell);
-        if (ch === ".") return onPath.has(cell) ? null : <circle key={cell} cx={x} cy={y} r={4} fill="var(--hair-28)" />;
-        if (ch === "#") return <Stone key={cell} x={x} y={y} variant={cell} />;
-        return null;
-      })}
-
-      {/* The trail: ink edge, yellow core, through cell centres */}
-      {points.length > 1 && (
-        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points={polyline} stroke={INK} strokeWidth={28} />
-          <polyline
-            points={polyline}
-            stroke={ACCENT}
-            strokeWidth={14}
-            className={celebrate ? "scout-won" : undefined}
-          />
-        </g>
-      )}
-      {head && (
-        <circle cx={head.x} cy={head.y} r={13} fill={ACCENT} stroke={INK} strokeWidth={6} />
-      )}
+      {/* The trail through cell centres */}
+      <Trail points={points} closed={closed} className={celebrate ? "scout-won" : undefined} />
+      {head && <circle cx={head.x} cy={head.y} r={13} fill={HONEY} stroke={INK} strokeWidth={6} />}
 
       {/* Flowers and the hive sit on top */}
       {[...cells].map((ch, cell) => {
         const { x, y } = centre(cell);
-        if (ch === "H") return <Hive key={cell} x={x} y={y} active={path.length > 0} />;
+        if (ch === "H") return <Hive key={cell} x={x} y={y} home={path.length > 0} />;
         if (isFlowerCode(ch)) {
+          const petals = Number(ch);
+          const touches = touchesOf(layout, onPath, cell);
+          const left = petals - touches;
+          const state = left < 0 ? "over" : left === 0 ? "done" : "open";
           return (
-            <Flower key={cell} x={x} y={y} petals={Number(ch)} touches={touchesOf(layout, onPath, cell)} />
+            <Flower
+              key={cell}
+              x={x}
+              y={y}
+              petals={petals}
+              filled={Math.min(touches, petals)}
+              state={state}
+              label={state === "done" ? undefined : left < 0 ? `−${-left}` : petals === 0 ? undefined : String(left)}
+            />
           );
         }
         return null;
       })}
     </svg>
-  );
-}
-
-function Hive({ x, y, active }: { x: number; y: number; active: boolean }) {
-  const hex = (r: number) =>
-    Array.from({ length: 6 }, (_, i) => {
-      const a = (Math.PI / 3) * i + Math.PI / 6;
-      return `${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}`;
-    }).join(" ");
-  return (
-    <g>
-      <polygon points={hex(34)} fill={ACCENT} stroke={INK} strokeWidth={6} strokeLinejoin="round" />
-      <polygon points={hex(17)} fill={active ? INK : "none"} stroke={INK} strokeWidth={5} strokeLinejoin="round" />
-    </g>
-  );
-}
-
-function Flower({ x, y, petals, touches }: { x: number; y: number; petals: number; touches: number }) {
-  const over = touches > petals;
-  const done = touches === petals;
-  const left = petals - touches;
-
-  if (petals === 0) {
-    // A closed bud on a short stem: wants no trail beside it at all.
-    const stroke = over ? OVER : INK;
-    return (
-      <g>
-        <path d={`M${x} ${y + 30} L${x} ${y + 8}`} stroke={stroke} strokeWidth={5} strokeLinecap="round" />
-        <path
-          d={`M${x} ${y - 26} C${x + 18} ${y - 10} ${x + 14} ${y + 10} ${x} ${y + 10} C${x - 14} ${y + 10} ${x - 18} ${y - 10} ${x} ${y - 26} Z`}
-          fill={over ? "#fdecea" : "var(--color-paper)"}
-          stroke={stroke}
-          strokeWidth={5}
-          strokeLinejoin="round"
-        />
-        {over && <Count x={x} y={y - 6} text={`−${touches}`} fill={OVER} size={18} />}
-      </g>
-    );
-  }
-
-  const filled = Math.min(touches, petals);
-  return (
-    <g>
-      {Array.from({ length: petals }, (_, i) => {
-        const angle = -90 + (360 / petals) * i;
-        return (
-          <ellipse
-            key={i}
-            cx={x}
-            cy={y - 23}
-            rx={13}
-            ry={20}
-            transform={`rotate(${angle + 90} ${x} ${y})`}
-            fill={i < filled ? ACCENT : "var(--color-paper)"}
-            stroke={over ? OVER : INK}
-            strokeWidth={5}
-          />
-        );
-      })}
-      <circle
-        cx={x}
-        cy={y}
-        r={15}
-        fill={over ? OVER : done ? INK : "var(--color-paper)"}
-        stroke={over ? OVER : INK}
-        strokeWidth={5}
-      />
-      {!done && <Count x={x} y={y} text={over ? `−${-left}` : String(left)} fill={over ? "#fff" : INK} size={19} />}
-    </g>
-  );
-}
-
-function Count({ x, y, text, fill, size }: { x: number; y: number; text: string; fill: string; size: number }) {
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor="middle"
-      dominantBaseline="central"
-      fill={fill}
-      style={{ fontFamily: "var(--font-ui)", fontWeight: 700, fontSize: size, pointerEvents: "none" }}
-    >
-      {text}
-    </text>
-  );
-}
-
-function Stone({ x, y, variant }: { x: number; y: number; variant: number }) {
-  // A couple of pebble shapes, chosen by cell so the meadow isn't uniform.
-  const tilt = ((variant * 37) % 50) - 25;
-  return (
-    <g transform={`rotate(${tilt} ${x} ${y})`}>
-      <ellipse cx={x - 4} cy={y + 4} rx={32} ry={24} fill="#d6d6d6" stroke="#b3b3b3" strokeWidth={4} />
-      {variant % 2 === 0 && (
-        <ellipse cx={x + 16} cy={y - 14} rx={15} ry={12} fill="#e2e2e2" stroke="#b3b3b3" strokeWidth={4} />
-      )}
-    </g>
   );
 }

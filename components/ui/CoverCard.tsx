@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { GameCover } from "./GameArt";
 import Link from "next/link";
 import { resolveKicker, type CoverFill, type GameConfig } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
@@ -83,8 +84,11 @@ export default function CoverCard({
 }) {
   const fill = FILLS[config.fill];
   const hero = size === "hero";
-  // A photo card's title drops to 28px to fit above its photo placeholder.
+  // The hero and the photo card carry the game's cover art above the type;
+  // a photo card's title drops to 28px to make room for it.
+  const art = hero || fill.photo;
   const titleSize = hero ? 44 : fill.photo ? 28 : 32;
+  const artTone = config.fill === "accent" ? "accent" : config.fill === "ink" ? "ink" : "paper";
 
   return (
     <div
@@ -95,7 +99,7 @@ export default function CoverCard({
         minHeight: hero ? 300 : 268,
       }}
     >
-      {fill.watermark && (
+      {fill.watermark && !art && (
         <Image
           src="/brand/beehive-black.png"
           alt=""
@@ -113,21 +117,13 @@ export default function CoverCard({
         />
       )}
 
-      {fill.photo && (
-        <div
-          className="flex items-center justify-center bg-tint"
-          style={{
-            height: 112,
-            fontFamily: "var(--font-ui)",
-            fontWeight: 600,
-            fontSize: 9.5,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            color: "var(--color-faint)",
-          }}
-        >
-          Photo placeholder
-        </div>
+      {art && (
+        <GameCover
+          gameId={config.id}
+          tone={artTone}
+          height={hero ? 200 : 112}
+          className={artTone === "paper" ? "hair-b" : undefined}
+        />
       )}
 
       <div

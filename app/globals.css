@@ -132,7 +132,7 @@ body {
  */
 .canvas-box {
   position: relative;
-  border: 1px dashed var(--hair-28);
+  border: 1px solid var(--hair);
   background: var(--color-paper);
   width: calc(100% - 32px);
   margin: 16px;

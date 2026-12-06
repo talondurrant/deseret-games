@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePlay } from "@/lib/games/playStore";
 import type { BoardProps } from "../types";
+import BoardFrame from "../shared/BoardFrame";
+import { Bee, Hive, S, Tile, Trail } from "../shared/art/parts";
+import { HONEY, HONEY_PALE, INK, PAPER, TILE } from "../shared/art/palette";
 import {
   centreOf,
   colOf,
@@ -15,9 +18,6 @@ import {
   type DancePuzzle,
 } from "./engine";
 
-/** SVG units per cell, and the gutter inside each one. */
-const S = 100;
-const GAP = 8;
 const FLASH_MS = 1100;
 const FLASH_GAP_MS = 260;
 const LEAD_MS = 380;
@@ -196,14 +196,6 @@ export default function DanceBoardView({ config, puzzle: rawPuzzle }: BoardProps
     ? [lastFrom, ...last.path.slice(0, last.path.indexOf(last.stoppedAt) + 1)]
     : [];
 
-  const points = (cells: number[]) =>
-    cells
-      .map((c) => {
-        const p = centreXY(c, size);
-        return `${p.x},${p.y}`;
-      })
-      .join(" ");
-
   let headline: string;
   let hint: string;
   if (anim?.kind === "dance") {
@@ -225,226 +217,136 @@ export default function DanceBoardView({ config, puzzle: rawPuzzle }: BoardProps
   }
 
   const transition = reduced ? undefined : "fill 140ms ease";
-  const meta = {
-    fontFamily: "var(--font-ui)",
-    fontWeight: 600,
-    fontSize: 11,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase" as const,
-    color: "var(--color-ink-2)",
-  };
+
+  const controls = !board.watched ? (
+    <button
+      type="button"
+      onClick={watch}
+      disabled={locked}
+      className="btn btn-primary flex-1 lg:flex-none lg:px-[34px]"
+      style={{ height: 50 }}
+    >
+      Watch the dance
+    </button>
+  ) : (
+    <>
+      <button
+        type="button"
+        onClick={watch}
+        disabled={locked}
+        className="btn btn-outline flex-1 lg:flex-none lg:px-[20px]"
+        style={{ height: 50 }}
+        title="Each replay adds one to your score"
+      >
+        Replay dance <span style={{ fontWeight: 400, marginLeft: 6, opacity: 0.7 }}>+1</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setPath([])}
+        disabled={locked || path.length === 0}
+        className="btn btn-outline flex-1 lg:flex-none lg:px-[20px]"
+        style={{ height: 50 }}
+      >
+        Clear
+      </button>
+      <button
+        type="button"
+        onClick={fly}
+        disabled={locked || path.length === 0}
+        className="btn btn-primary flex-1 lg:flex-none lg:px-[34px]"
+        style={{ height: 50 }}
+      >
+        Fly
+      </button>
+    </>
+  );
 
   return (
-    <>
-      <div
-        className="canvas-box flex flex-col"
-        style={{ ["--canvas-h" as string]: `${config.canvas.h}px`, padding: 12 }}
+    <BoardFrame
+      config={config}
+      headline={headline}
+      sub={board.watched && !over && anim?.kind !== "dance" ? `Uses flash ${nextFlash} of ${K}` : undefined}
+      stats={[
+        ["Moves", board.flights],
+        ["Replays", board.replays],
+        ["Par", puzzle.par],
+      ]}
+      hint={hint}
+      controls={controls}
+    >
+      <svg
+        viewBox={`0 0 ${size * S} ${size * S}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="h-full w-full"
+        role="img"
+        aria-label={`${size} by ${size} grid. Bee at row ${rowOf(board.bee, size) + 1}, column ${
+          colOf(board.bee, size) + 1
+        }. Hive at the centre.`}
+        style={{ touchAction: "manipulation", userSelect: "none", display: "block" }}
       >
-        <div className="flex items-end justify-between gap-3 pb-2">
-          <div aria-live="polite">
-            <div
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: anim?.kind === "dance" ? 24 : 20,
-                lineHeight: 1.1,
-                color: "var(--color-true)",
-              }}
-            >
-              {headline}
-            </div>
-            {board.watched && !over && anim?.kind !== "dance" && (
-              <div style={{ ...meta, fontWeight: 400, letterSpacing: "0.02em", textTransform: "none", fontSize: 12 }}>
-                Uses flash {nextFlash} of {K}
-              </div>
-            )}
-          </div>
-          <div className="shrink-0 text-right" style={meta}>
-            Moves {board.flights}
-            <span style={{ color: "var(--color-accent)", padding: "0 5px" }}>•</span>
-            Replays {board.replays}
-            <span style={{ color: "var(--color-accent)", padding: "0 5px" }}>•</span>
-            Par {puzzle.par}
-          </div>
-        </div>
+        {Array.from({ length: size * size }, (_, cell) => {
+          const isCentre = cell === centre;
+          const blocked = shown.has(cell);
+          const stopped = stopMark?.cell === cell;
+          const can = extendable.has(cell);
+          const fill = blocked || stopped ? INK : isCentre ? HONEY : can ? HONEY_PALE : TILE;
+          return (
+            <Tile
+              key={cell}
+              x={colOf(cell, size) * S}
+              y={rowOf(cell, size) * S}
+              fill={fill}
+              onClick={() => clickCell(cell)}
+              style={{ transition, cursor: can || path.includes(cell) ? "pointer" : "default" }}
+            />
+          );
+        })}
 
-        <div className="relative min-h-0 flex-1">
-          <svg
-            viewBox={`0 0 ${size * S} ${size * S}`}
-            preserveAspectRatio="xMidYMid meet"
-            className="absolute inset-0 h-full w-full"
-            role="img"
-            aria-label={`${size} by ${size} grid. Bee at row ${rowOf(board.bee, size) + 1}, column ${
-              colOf(board.bee, size) + 1
-            }. Hive at the centre.`}
-            style={{ touchAction: "manipulation", userSelect: "none" }}
-          >
-            {Array.from({ length: size * size }, (_, cell) => {
-              const x = colOf(cell, size) * S + GAP / 2;
-              const y = rowOf(cell, size) * S + GAP / 2;
-              const isCentre = cell === centre;
-              const blocked = shown.has(cell);
-              const stopped = stopMark?.cell === cell;
-              const can = extendable.has(cell);
-              const fill = blocked || stopped
-                ? "var(--color-ink)"
-                : isCentre
-                  ? "var(--color-accent)"
-                  : can
-                    ? "rgba(255, 210, 23, 0.38)"
-                    : "var(--color-tint)";
+        <g pointerEvents="none">
+          <Hive {...centreXY(centre, size)} home={over} />
+        </g>
+
+        {/* Where the bee stopped: a yellow cross on the closed square. */}
+        {stopMark && <Cross {...centreXY(stopMark.cell, size)} />}
+
+        {/* The last flight, faintly. */}
+        {trail.length > 1 && anim?.kind !== "dance" && (
+          <Trail points={trail.map((c) => centreXY(c, size))} dashed />
+        )}
+
+        {/* The planned path. */}
+        {path.length > 0 && anim?.kind !== "fly" && (
+          <g pointerEvents="none">
+            <Trail points={[board.bee, ...path].map((c) => centreXY(c, size))} width={7} />
+            {path.map((cell, i) => {
+              const p = centreXY(cell, size);
+              const isTip = i === path.length - 1;
               return (
-                <rect
+                <circle
                   key={cell}
-                  x={x}
-                  y={y}
-                  width={S - GAP}
-                  height={S - GAP}
-                  rx={12}
-                  onClick={() => clickCell(cell)}
-                  style={{
-                    fill,
-                    transition,
-                    cursor: can || path.includes(cell) ? "pointer" : "default",
-                  }}
+                  cx={p.x}
+                  cy={p.y}
+                  r={isTip ? 14 : 8}
+                  fill={isTip ? PAPER : INK}
+                  stroke={INK}
+                  strokeWidth={isTip ? 6 : 0}
                 />
               );
             })}
-
-            {/* The hive: a hexagon in the centre cell. */}
-            <Hive {...centreXY(centre, size)} />
-
-            {/* Where the bee stopped: a yellow cross on the closed square. */}
-            {stopMark && <Cross {...centreXY(stopMark.cell, size)} />}
-
-            {/* The last flight, faintly. */}
-            {trail.length > 1 && anim?.kind !== "dance" && (
-              <polyline
-                points={points(trail)}
-                fill="none"
-                style={{ stroke: "var(--color-mute)" }}
-                strokeWidth={4}
-                strokeDasharray="2 12"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                pointerEvents="none"
-              />
-            )}
-
-            {/* The planned path. */}
-            {path.length > 0 && anim?.kind !== "fly" && (
-              <g pointerEvents="none">
-                <polyline
-                  points={points([board.bee, ...path])}
-                  fill="none"
-                  style={{ stroke: "var(--color-ink)" }}
-                  strokeWidth={7}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                {path.map((cell, i) => {
-                  const p = centreXY(cell, size);
-                  const isTip = i === path.length - 1;
-                  return (
-                    <circle
-                      key={cell}
-                      cx={p.x}
-                      cy={p.y}
-                      r={isTip ? 15 : 9}
-                      style={{
-                        fill: isTip ? "var(--color-paper)" : "var(--color-ink)",
-                        stroke: "var(--color-ink)",
-                      }}
-                      strokeWidth={isTip ? 6 : 0}
-                    />
-                  );
-                })}
-              </g>
-            )}
-
-            <g
-              pointerEvents="none"
-              style={{
-                transform: `translate(${bee.x}px, ${bee.y}px)`,
-                transition: reduced ? undefined : `transform ${STEP_MS}ms linear`,
-              }}
-            >
-              <Bee />
-            </g>
-          </svg>
-        </div>
-
-        <div
-          className="pt-2 text-center"
-          style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: "var(--color-ink-2)", minHeight: 26 }}
-        >
-          {hint}
-        </div>
-      </div>
-
-      <div className="flex gap-2.5 px-4 lg:mt-7 lg:justify-center lg:gap-3 lg:px-0">
-        {!board.watched ? (
-          <button
-            type="button"
-            onClick={watch}
-            disabled={locked}
-            className="btn btn-primary flex-1 lg:flex-none lg:px-[34px]"
-            style={{ height: 50 }}
-          >
-            Watch the dance
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={watch}
-              disabled={locked}
-              className="btn btn-outline flex-1 lg:flex-none lg:px-[20px]"
-              style={{ height: 50 }}
-              title="Each replay adds one to your score"
-            >
-              Replay dance <span style={{ fontWeight: 400, marginLeft: 6, opacity: 0.7 }}>+1</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setPath([])}
-              disabled={locked || path.length === 0}
-              className="btn btn-outline flex-1 lg:flex-none lg:px-[20px]"
-              style={{ height: 50 }}
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={fly}
-              disabled={locked || path.length === 0}
-              className="btn btn-primary flex-1 lg:flex-none lg:px-[34px]"
-              style={{ height: 50 }}
-            >
-              Fly
-            </button>
-          </>
+          </g>
         )}
-      </div>
-    </>
-  );
-}
 
-/** A small hexagon outline: the hive. */
-function Hive({ x, y }: { x: number; y: number }) {
-  const r = 24;
-  const pts = Array.from({ length: 6 }, (_, i) => {
-    const a = (Math.PI / 3) * i + Math.PI / 6;
-    return `${x + r * Math.cos(a)},${y + r * Math.sin(a)}`;
-  }).join(" ");
-  return (
-    <polygon
-      points={pts}
-      fill="none"
-      style={{ stroke: "var(--color-ink)" }}
-      strokeWidth={5}
-      strokeLinejoin="round"
-      pointerEvents="none"
-    />
+        <g
+          pointerEvents="none"
+          style={{
+            transform: `translate(${bee.x}px, ${bee.y}px)`,
+            transition: reduced ? undefined : `transform ${STEP_MS}ms linear`,
+          }}
+        >
+          <Bee scale={0.95} />
+        </g>
+      </svg>
+    </BoardFrame>
   );
 }
 
@@ -453,24 +355,10 @@ function Cross({ x, y }: { x: number; y: number }) {
   return (
     <path
       d={`M${x - d},${y - d}L${x + d},${y + d}M${x + d},${y - d}L${x - d},${y + d}`}
-      style={{ stroke: "var(--color-accent)" }}
-      strokeWidth={8}
+      stroke={HONEY}
+      strokeWidth={9}
       strokeLinecap="round"
       pointerEvents="none"
     />
-  );
-}
-
-/** The bee, drawn about the origin: wings, striped body, head. */
-function Bee() {
-  return (
-    <g>
-      <ellipse cx={-10} cy={-17} rx={13} ry={9} transform="rotate(-25 -10 -17)" fill="#ffffff" stroke="#1e1e1e" strokeWidth={3} opacity={0.95} />
-      <ellipse cx={9} cy={-17} rx={13} ry={9} transform="rotate(25 9 -17)" fill="#ffffff" stroke="#1e1e1e" strokeWidth={3} opacity={0.95} />
-      <ellipse cx={0} cy={4} rx={24} ry={18} fill="#ffd217" stroke="#1e1e1e" strokeWidth={4} />
-      <path d="M-7,-12 L-7,20 M7,-12 L7,20" stroke="#1e1e1e" strokeWidth={6} strokeLinecap="round" />
-      <circle cx={26} cy={4} r={9} fill="#1e1e1e" />
-      <path d="M-24,4 L-33,4" stroke="#1e1e1e" strokeWidth={4} strokeLinecap="round" />
-    </g>
   );
 }

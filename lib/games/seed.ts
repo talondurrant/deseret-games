@@ -55,11 +55,14 @@ export function demoHistory(gameId: string, today: PuzzleDate): Record<PuzzleDat
   return history;
 }
 
-/** "Read next" on the results card — editorial, not games. */
+/**
+ * "Read next" on the results card — editorial, not games. `thumb` picks the
+ * drawn stand-in for the story's photo (`components/ui/StoryThumb`).
+ */
 export const SEED_READ_NEXT = [
-  { eyebrow: "Utah", hed: "The words Utahns look up most" },
-  { eyebrow: "Utah", hed: "Why Utah is the Beehive State" },
-];
+  { eyebrow: "Utah", hed: "The words Utahns look up most", thumb: "letters" },
+  { eyebrow: "Utah", hed: "Why Utah is the Beehive State", thumb: "beehive" },
+] as const;
 
 /** The deseret.com section links in the desktop utility strip. */
 export const SITE_SECTIONS = [

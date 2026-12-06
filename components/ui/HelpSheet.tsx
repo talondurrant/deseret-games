@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { FEATURED_GAME_ID, GAMES, MODULES } from "@/lib/games/registry";
+import { GameMark } from "./GameArt";
 
 /**
  * How to play. A bottom sheet on mobile, a centered modal with `--shadow-3` on
@@ -46,7 +47,8 @@ export default function HelpSheet({
         aria-label={`How to play ${config.title}`}
       >
         <div className="flex items-start justify-between gap-4">
-          <div>
+          <GameMark gameId={id} size={52} />
+          <div className="flex-1">
             <div className="eyebrow">How to play</div>
             <h2
               className="display dot"

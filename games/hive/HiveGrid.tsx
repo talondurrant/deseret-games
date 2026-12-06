@@ -1,11 +1,16 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
+import { Comb, RADIUS, S, Tile, WALL, GAP } from "../shared/art/parts";
+import { FAINT, HONEY, HONEY_PALE, INK, STONE, TILE } from "../shared/art/palette";
 import { edgeLocation, geometry } from "./engine";
 
 /**
  * The comb, drawn in SVG. Shared by the board and the admin editor; it knows
  * nothing about play state, only what to draw and which walls take clicks.
+ *
+ * Cells are the shared tiles; walls are drawn in the gutters between them, so
+ * an open wall is just the white gap and a closed one fills it with ink.
  *
  * Each interior wall owns the diamond between its two endpoints and the
  * centres of the two cells it separates. Those diamonds tile the grid, so
@@ -13,11 +18,8 @@ import { edgeLocation, geometry } from "./engine";
  * the grid allows, with no overlap at corners.
  */
 
-/** Cell size in viewBox units. */
-const S = 100;
-/** Margin around the grid, so the border stroke isn't clipped. */
-const P = 8;
-const WALL = 8;
+/** Margin around the grid, so the frame's stroke isn't clipped. */
+const P = WALL / 2 + 2;
 
 export type WallTone = "closed" | "auto" | "open" | "trap";
 
@@ -40,12 +42,6 @@ export interface HiveGridProps {
 
 const STEP_MS = 60;
 
-function hexagon(cx: number, cy: number, r: number) {
-  return Array.from({ length: 6 }, (_, i) => {
-    const a = (Math.PI / 3) * i - Math.PI / 2;
-    return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
-  }).join(" ");
-}
 
 export default function HiveGrid({
   width,
@@ -112,9 +108,9 @@ export default function HiveGrid({
 
       {cells.map((cell) => {
         const tone = cellTone(cell);
-        if (tone === "empty") return null;
-        const r = Math.floor(cell / width);
-        const c = cell % width;
+        const x = P + (cell % width) * S;
+        const y = P + Math.floor(cell / width) * S;
+        if (tone === "empty") return <Tile key={cell} x={x} y={y} fill={TILE} />;
         const animated = anim?.cells.has(cell);
         return (
           <g
@@ -122,20 +118,8 @@ export default function HiveGrid({
             className={animated ? "hive-cell hive-in" : "hive-cell"}
             style={delay(anim?.cells, cell)}
           >
-            <rect
-              x={P + c * S}
-              y={P + r * S}
-              width={S}
-              height={S}
-              fill={tone === "honey" ? "var(--color-accent)" : "rgba(255, 210, 23, 0.35)"}
-            />
-            <polygon
-              points={hexagon(P + (c + 0.5) * S, P + (r + 0.5) * S, S * 0.2)}
-              fill="none"
-              stroke="var(--color-ink)"
-              strokeOpacity={tone === "honey" ? 0.28 : 0.14}
-              strokeWidth={3}
-            />
+            <Tile x={x} y={y} fill={tone === "honey" ? HONEY : HONEY_PALE} />
+            <Comb x={x + S / 2} y={y + S / 2} />
           </g>
         );
       })}
@@ -143,7 +127,9 @@ export default function HiveGrid({
       {edges.map((e) => {
         const tone = wallTone(e);
         const s = segment(e);
-        if (tone === "open" || tone === "trap") {
+        // An open wall is the bare gutter. The editor marks traps in it.
+        if (tone === "open") return null;
+        if (tone === "trap") {
           return (
             <line
               key={e}
@@ -151,8 +137,8 @@ export default function HiveGrid({
               y1={s.y1}
               x2={s.x2}
               y2={s.y2}
-              stroke={tone === "trap" ? "#c99a00" : "var(--hair-28)"}
-              strokeWidth={tone === "trap" ? 4 : 2}
+              stroke="#c99a00"
+              strokeWidth={GAP / 2}
               strokeDasharray="7 7"
             />
           );
@@ -167,7 +153,7 @@ export default function HiveGrid({
             y1={s.y1}
             x2={s.x2}
             y2={s.y2}
-            stroke={tone === "auto" ? "var(--color-disable)" : "var(--color-ink)"}
+            stroke={tone === "auto" ? STONE : INK}
             strokeWidth={WALL}
             strokeLinecap="square"
           />
@@ -179,8 +165,9 @@ export default function HiveGrid({
         y={P}
         width={width * S}
         height={height * S}
+        rx={RADIUS + GAP / 2}
         fill="none"
-        stroke="var(--color-ink)"
+        stroke={INK}
         strokeWidth={WALL}
       />
 
@@ -217,9 +204,9 @@ export default function HiveGrid({
 
 const CSS = `
 .hive-grid .hive-hit { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
-.hive-grid .hive-preview { stroke: var(--color-ink); stroke-opacity: 0; transition: stroke-opacity 120ms; }
+.hive-grid .hive-preview { stroke: ${INK}; stroke-opacity: 0; transition: stroke-opacity 120ms; }
 @media (hover: hover) {
-  .hive-grid .hive-hit:hover .hive-preview { stroke-opacity: 0.3; }
+  .hive-grid .hive-hit:hover .hive-preview { stroke: ${FAINT}; stroke-opacity: 1; }
 }
 .hive-grid .hive-hit:focus-visible .hive-preview { stroke: var(--color-accent); stroke-opacity: 1; }
 .hive-grid .hive-in { transform-box: fill-box; transform-origin: center; }

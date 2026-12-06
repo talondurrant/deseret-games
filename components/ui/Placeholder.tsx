@@ -1,7 +1,7 @@
 /**
- * The gray-1 rectangles the handoff leaves deliberately unresolved: game art,
- * photo thumbnails, and the small icon squares in list rows. Anything rendered
- * through here still needs a real asset before launch.
+ * The gray-1 rectangles the handoff leaves deliberately unresolved. Game art
+ * now comes from `GameArt`; these remain its fallback for a game without an
+ * `art.tsx`, so anything rendered through here still needs a real asset.
  */
 
 export function ArtPlaceholder({

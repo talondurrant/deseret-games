@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { usePlay } from "@/lib/games/playStore";
 import type { PlayStatus } from "@/lib/games/playStore";
 import type { BoardProps } from "../types";
+import BoardFrame from "../shared/BoardFrame";
 import HiveGrid from "./HiveGrid";
 import {
   cascadeFor,
@@ -63,44 +64,25 @@ export default function HiveBoardView({ config, puzzle: rawPuzzle }: BoardProps)
   // Clicks spent on walls that sit on no loop: what's already been lost to par.
   const wasted = Math.max(0, board.clicks + parOf(geo, board.closed) - puzzle.par);
 
-  return (
-    <>
-      <div
-        className="canvas-box"
-        style={{ ["--canvas-h" as string]: `${config.canvas.h}px` }}
-      >
-        <div style={{ position: "absolute", inset: 12 }}>
-          <HiveGrid
-            width={puzzle.width}
-            height={puzzle.height}
-            label={`Hive, ${puzzle.width} by ${puzzle.height}. ${filled} of ${geo.cellCount} cells filled.`}
-            wallTone={(e) => (board.closed[e] ? "closed" : "open")}
-            cellTone={(cell) => (isFilled(geo, board.closed, cell) ? "honey" : "empty")}
-            interactive={(e) => !done && !board.closed[e]}
-            onWall={click}
-            wallLabel={wallLabel}
-            anim={anim ?? undefined}
-          />
-        </div>
-      </div>
+  const left = geo.cellCount - filled;
+  const hint = done
+    ? `Every cell sealed in ${board.clicks} ${board.clicks === 1 ? "move" : "moves"}.`
+    : board.clicks === 0
+      ? "Tap a gap between two cells to close that wall."
+      : wasted > 0
+        ? `${wasted} over par — a wall on no loop closes itself.`
+        : `${left} ${left === 1 ? "cell" : "cells"} to fill.`;
 
-      <div className="flex items-center gap-2.5 px-4 lg:mt-7 lg:justify-center lg:gap-3 lg:px-0">
-        <div
-          className="flex-1 lg:flex-none lg:px-4"
-          aria-live="polite"
-          style={{
-            fontFamily: "var(--font-ui)",
-            fontSize: 15,
-            fontWeight: 600,
-            color: "var(--color-ink)",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          Moves {board.clicks} · Par {puzzle.par}
-          {wasted > 0 && (
-            <span style={{ fontWeight: 400, color: "var(--color-mute)" }}> · {wasted} over</span>
-          )}
-        </div>
+  return (
+    <BoardFrame
+      config={config}
+      headline={done ? "Comb sealed" : "Seal the comb"}
+      stats={[
+        ["Moves", board.clicks],
+        ["Par", puzzle.par],
+      ]}
+      hint={hint}
+      controls={
         <button
           type="button"
           onClick={() => {
@@ -108,12 +90,24 @@ export default function HiveBoardView({ config, puzzle: rawPuzzle }: BoardProps)
             reset();
           }}
           disabled={board.clicks === 0 || done}
-          className="btn btn-outline lg:px-[26px]"
-          style={{ height: 50, padding: "0 22px" }}
+          className="btn btn-outline flex-1 lg:flex-none lg:px-[26px]"
+          style={{ height: 50 }}
         >
           Start over
         </button>
-      </div>
-    </>
+      }
+    >
+      <HiveGrid
+        width={puzzle.width}
+        height={puzzle.height}
+        label={`Hive, ${puzzle.width} by ${puzzle.height}. ${filled} of ${geo.cellCount} cells filled.`}
+        wallTone={(e) => (board.closed[e] ? "closed" : "open")}
+        cellTone={(cell) => (isFilled(geo, board.closed, cell) ? "honey" : "empty")}
+        interactive={(e) => !done && !board.closed[e]}
+        onWall={click}
+        wallLabel={wallLabel}
+        anim={anim ?? undefined}
+      />
+    </BoardFrame>
   );
 }
