@@ -49,8 +49,8 @@ export function useHubModel(today: PuzzleDate) {
           return {
             config,
             status: "solved",
-            gridMeta: `Solved · ${time}`,
-            listMeta: `Solved · ${time}`,
+            gridMeta: `Solved in ${time}`,
+            listMeta: `Solved in ${time}`,
             ctaLabel: config.replayLabel,
             filled: config.progress.total,
             solveMs: live.elapsedMs,
@@ -85,8 +85,10 @@ export function useHubModel(today: PuzzleDate) {
 
   const featured = model[0];
   const supporting = model.slice(1);
+  // From the model rather than `stats`, so it agrees with the badges on screen.
+  const allSolved = model.every((g) => g.status === "solved");
 
-  return { featured, supporting, all: model, stats, week };
+  return { featured, supporting, all: model, allSolved, stats, week };
 }
 
 /** "Three days solved. Keep the streak alive." — written from the live week. */

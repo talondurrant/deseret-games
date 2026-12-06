@@ -8,8 +8,11 @@ import DailyReminder from "@/components/ui/DailyReminder";
 import SubscribePrompt from "@/components/ui/SubscribePrompt";
 import Bullet from "@/components/ui/Bullet";
 import { GameCover, GameMark } from "@/components/ui/GameArt";
+import { SolvedBadge, SolvedStamp, TodayProgress } from "@/components/ui/Solved";
+import DoneForToday from "@/components/news/DoneForToday";
 import { formatDateline, weekdayIndex, type PuzzleDate } from "@/lib/games/date";
 import { weekClosingLine, type useHubModel } from "./useHubModel";
+import type { NewsStory } from "@/lib/news";
 
 /**
  * `1a` — the mobile hub. Newspaper grid: dateline, section head over the
@@ -19,11 +22,13 @@ import { weekClosingLine, type useHubModel } from "./useHubModel";
 export default function HubMobile({
   today,
   model,
+  news,
 }: {
   today: PuzzleDate;
   model: ReturnType<typeof useHubModel>;
+  news: NewsStory[];
 }) {
-  const { featured, supporting, stats, week } = model;
+  const { featured, supporting, all, allSolved, stats, week } = model;
   const solvedDays = week.filter((d) => d.solved).length;
 
   return (
@@ -31,12 +36,22 @@ export default function HubMobile({
       <div style={{ padding: "16px 20px 0" }}>
         <div className="dateline">{formatDateline(today)}</div>
         <SectionHead title="Today's puzzles" className="mt-2" />
+        <TodayProgress states={all.map((g) => g.status)} className="mt-3" />
       </div>
+
+      {allSolved && (
+        <div style={{ padding: "20px 20px 4px" }}>
+          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
+        </div>
+      )}
 
       {/* Hero game card */}
       <div style={{ padding: "16px 20px 0" }}>
         <div style={{ border: "1px solid var(--hair-14)" }}>
-          <GameCover gameId={featured.config.id} height={150} className="hair-b" />
+          <div className="relative">
+            <GameCover gameId={featured.config.id} height={150} className="hair-b" />
+            {featured.status === "solved" && <SolvedStamp ms={featured.solveMs} />}
+          </div>
           <div style={{ padding: "16px 16px 18px" }}>
             <div className="eyebrow">
               {featured.config.title} · {featured.config.cadence}
@@ -53,7 +68,7 @@ export default function HubMobile({
             <div className="mt-4 flex items-center gap-4">
               <Link
                 href={`/games/${featured.config.id}`}
-                className="btn btn-primary flex-1"
+                className={`btn flex-1 ${featured.status === "solved" ? "btn-outline" : "btn-primary"}`}
                 style={{ height: 48 }}
               >
                 {featured.ctaLabel}
@@ -86,13 +101,22 @@ export default function HubMobile({
             </Link>
           </div>
           <div className="hairgrid mt-px grid-cols-2">
-            {supporting.map(({ config, gridMeta }) => (
+            {supporting.map(({ config, gridMeta, status }) => (
               <Link
                 key={config.id}
                 href={`/games/${config.id}`}
-                className="row-hover flex flex-col"
-                style={{ padding: "16px 14px", minHeight: 104 }}
+                className="row-hover relative flex flex-col"
+                style={{
+                  padding: "16px 14px",
+                  minHeight: 104,
+                  background: status === "solved" ? "var(--color-tint)" : undefined,
+                }}
               >
+                {status === "solved" && (
+                  <span className="absolute right-3 top-3">
+                    <SolvedBadge />
+                  </span>
+                )}
                 <GameMark gameId={config.id} size={36} />
                 <span
                   className="display mt-auto"
@@ -105,7 +129,8 @@ export default function HubMobile({
                     marginTop: 5,
                     fontFamily: "var(--font-ui)",
                     fontSize: 11.5,
-                    color: "var(--color-ink-2)",
+                    fontWeight: status === "solved" ? 600 : undefined,
+                    color: status === "solved" ? "var(--color-true)" : "var(--color-ink-2)",
                   }}
                 >
                   {gridMeta}

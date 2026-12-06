@@ -8,6 +8,9 @@ import DailyReminder from "@/components/ui/DailyReminder";
 import CoverCard from "@/components/ui/CoverCard";
 import { GameMark } from "@/components/ui/GameArt";
 import { dayCellStyle } from "@/components/ui/DayCell";
+import { SolvedBadge, TodayProgress } from "@/components/ui/Solved";
+import DoneForToday from "@/components/news/DoneForToday";
+import type { NewsStory } from "@/lib/news";
 import type { PuzzleDate } from "@/lib/games/date";
 import type { useHubModel } from "./useHubModel";
 
@@ -19,19 +22,28 @@ import type { useHubModel } from "./useHubModel";
 export default function HubDesktop({
   today,
   model,
+  news,
 }: {
   today: PuzzleDate;
   model: ReturnType<typeof useHubModel>;
+  news: NewsStory[];
 }) {
-  const { featured, supporting, stats, week } = model;
+  const { featured, supporting, all, allSolved, stats, week } = model;
 
   return (
     <div>
       <SectionHead
         title="Today's puzzles"
         size="desktop"
-        meta={`Streak ${stats.currentStreak} · ${stats.solvedToday} of ${stats.totalToday} solved`}
+        meta={`Streak ${stats.currentStreak}`}
       />
+      <TodayProgress states={all.map((g) => g.status)} className="mt-4" />
+
+      {allSolved && (
+        <div className="mt-6">
+          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} wide />
+        </div>
+      )}
 
       {/* With a single game installed, the hero takes the full width. */}
       <div
@@ -44,6 +56,7 @@ export default function HubDesktop({
           ctaLabel={featured.ctaLabel}
           meta={featured.config.avgLabel}
           size="hero"
+          solvedMs={featured.status === "solved" ? featured.solveMs : undefined}
         />
 
         {/*
@@ -53,12 +66,15 @@ export default function HubDesktop({
         */}
         {supporting.length > 0 && (
           <div className="hairgrid self-start">
-            {supporting.map(({ config, listMeta }) => (
+            {supporting.map(({ config, listMeta, status }) => (
               <Link
                 key={config.id}
                 href={`/games/${config.id}`}
                 className="row-hover flex items-center gap-4"
-                style={{ padding: "14px 16px" }}
+                style={{
+                  padding: "14px 16px",
+                  background: status === "solved" ? "var(--color-tint)" : undefined,
+                }}
               >
                 <GameMark gameId={config.id} size={44} />
                 <span className="min-w-0 flex-1">
@@ -73,18 +89,23 @@ export default function HubDesktop({
                     style={{
                       fontFamily: "var(--font-ui)",
                       fontSize: 12,
-                      color: "var(--color-ink-2)",
+                      fontWeight: status === "solved" ? 600 : undefined,
+                      color: status === "solved" ? "var(--color-true)" : "var(--color-ink-2)",
                     }}
                   >
                     {listMeta}
                   </span>
                 </span>
-                <ChevronRight
-                  size={18}
-                  strokeWidth={1.7}
-                  className="shrink-0 text-ink-2"
-                  aria-hidden
-                />
+                {status === "solved" ? (
+                  <SolvedBadge size={26} />
+                ) : (
+                  <ChevronRight
+                    size={18}
+                    strokeWidth={1.7}
+                    className="shrink-0 text-ink-2"
+                    aria-hidden
+                  />
+                )}
               </Link>
             ))}
           </div>

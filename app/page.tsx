@@ -1,6 +1,7 @@
 import AppShell from "@/components/chrome/AppShell";
 import Hub from "@/components/hub/Hub";
 import { currentPuzzleDate } from "@/lib/games/date";
+import { latestNews } from "@/lib/news";
 
 /**
  * The games hub. `today` is resolved here, on the server, in newsroom time and
@@ -14,12 +15,14 @@ import { currentPuzzleDate } from "@/lib/games/date";
  */
 export const revalidate = 300;
 
-export default function HubPage() {
+export default async function HubPage() {
   const today = currentPuzzleDate();
+  // Shown once the reader has solved everything; cached for 15 minutes.
+  const news = await latestNews(4);
 
   return (
     <AppShell today={today}>
-      <Hub today={today} />
+      <Hub today={today} news={news} />
     </AppShell>
   );
 }

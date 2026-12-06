@@ -6,6 +6,7 @@ import { getProfileStore } from "@/lib/games/profileStore";
 import { saveResult } from "@/app/actions/results";
 import { GAMES, MODULES } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
+import type { NewsStory } from "@/lib/news";
 import PlayScreen from "./PlayScreen";
 
 /**
@@ -20,6 +21,7 @@ export default function GameRuntime({
   date,
   today,
   puzzle,
+  news,
   isToday,
 }: {
   gameId: string;
@@ -27,6 +29,7 @@ export default function GameRuntime({
   today: PuzzleDate;
   /** Already validated by the module's `parsePuzzle` on the server. */
   puzzle: unknown;
+  news: NewsStory[];
   isToday: boolean;
   msUntilNextDrop: number | null;
 }) {
@@ -51,7 +54,7 @@ export default function GameRuntime({
   return (
     <PlayStoreProvider rules={rules} puzzle={puzzle} date={date} onFinish={onFinish}>
       <HydrationGate config={config}>
-        <PlayScreen config={config} date={date} today={today} isToday={isToday} />
+        <PlayScreen config={config} date={date} today={today} isToday={isToday} news={news} />
       </HydrationGate>
     </PlayStoreProvider>
   );

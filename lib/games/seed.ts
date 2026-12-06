@@ -4,7 +4,7 @@ import type { DayRecord } from "./profileStore";
 
 /**
  * Fixtures: editorial placeholders the design needs (newsletter, sponsor
- * strip, read-next) and an optional demo history.
+ * strip) and an optional demo history.
  *
  * Reader stats are always computed from real history (`stats.ts`). With
  * `NEXT_PUBLIC_DEMO_HISTORY=1`, `demoHistory` is layered underneath it, so the
@@ -56,15 +56,6 @@ export function demoHistory(gameId: string, today: PuzzleDate): Record<PuzzleDat
   }
   return history;
 }
-
-/**
- * "Read next" on the results card — editorial, not games. `thumb` picks the
- * drawn stand-in for the story's photo (`components/ui/StoryThumb`).
- */
-export const SEED_READ_NEXT = [
-  { eyebrow: "Utah", hed: "The words Utahns look up most", thumb: "letters" },
-  { eyebrow: "Utah", hed: "Why Utah is the Beehive State", thumb: "beehive" },
-] as const;
 
 /** The deseret.com section links in the desktop utility strip. */
 export const SITE_SECTIONS = [

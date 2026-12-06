@@ -197,9 +197,9 @@ lays out correctly with any number of games, including one.
 
 ### What is deliberately stubbed
 
-- **Ad creatives.** Gray-1 placeholders, as drawn. The "Read next" story
-  thumbnails are drawn stand-ins (`components/ui/StoryThumb.tsx`) until the
-  stories are real.
+- **Ad creatives.** Gray-1 placeholders, as drawn. (The "Read next" and
+  "done for today" stories are real: `lib/news.ts` reads deseret.com's RSS
+  feed, cached for 15 minutes, and renders nothing if it's unavailable.)
 - **Demo history.** Set `NEXT_PUBLIC_DEMO_HISTORY=1` to layer a fixture history
   under the real one (12-day streak, ~six months of solves), anchored to today,
   for walkthroughs, and a cast of 32 fixture readers onto the `/stats` boards.

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { GameCover } from "./GameArt";
+import { SolvedStamp } from "./Solved";
 import Link from "next/link";
 import { resolveKicker, type CoverFill, type GameConfig } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
@@ -74,6 +75,7 @@ export default function CoverCard({
   ctaLabel,
   meta,
   size = "card",
+  solvedMs,
 }: {
   config: GameConfig;
   date: PuzzleDate;
@@ -81,7 +83,10 @@ export default function CoverCard({
   /** Sits beside the CTA on the desktop hero — "4 min average". */
   meta?: string;
   size?: "card" | "hero";
+  /** Set once today's puzzle is solved: stamps the art and quiets the CTA. */
+  solvedMs?: number | null;
 }) {
+  const solved = solvedMs !== undefined;
   const fill = FILLS[config.fill];
   const hero = size === "hero";
   // The hero and the photo card carry the game's cover art above the type;
@@ -118,12 +123,15 @@ export default function CoverCard({
       )}
 
       {art && (
-        <GameCover
-          gameId={config.id}
-          tone={artTone}
-          height={hero ? 200 : 112}
-          className={artTone === "paper" ? "hair-b" : undefined}
-        />
+        <div className="relative">
+          <GameCover
+            gameId={config.id}
+            tone={artTone}
+            height={hero ? 200 : 112}
+            className={artTone === "paper" ? "hair-b" : undefined}
+          />
+          {solved && <SolvedStamp ms={solvedMs} />}
+        </div>
       )}
 
       <div
@@ -179,7 +187,7 @@ export default function CoverCard({
         >
           <Link
             href={`/games/${config.id}`}
-            className={`btn btn-${fill.cta}`}
+            className={`btn btn-${solved && fill.cta === "primary" ? "outline" : fill.cta}`}
             style={{
               height: hero ? 50 : 48,
               padding: hero ? "0 30px" : undefined,

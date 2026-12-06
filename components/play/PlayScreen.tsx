@@ -12,6 +12,7 @@ import { addDays, formatShortDate, type PuzzleDate } from "@/lib/games/date";
 import { MODULES, type GameConfig } from "@/lib/games/registry";
 import { BOARDS } from "@/games/boards";
 import ResultsCard from "./ResultsCard";
+import type { NewsStory } from "@/lib/news";
 import Finale from "./Finale";
 
 /**
@@ -32,11 +33,13 @@ export default function PlayScreen({
   date,
   today,
   isToday,
+  news,
 }: {
   config: GameConfig;
   date: PuzzleDate;
   today: PuzzleDate;
   isToday: boolean;
+  news: NewsStory[];
 }) {
   const status = usePlay<unknown, unknown, string>((s) => s.status);
   const resetStore = usePlay<unknown, unknown, () => void>((s) => s.reset);
@@ -78,6 +81,7 @@ export default function PlayScreen({
           date={date}
           today={today}
           isToday={isToday}
+          news={news}
           onReplay={reset}
         />
       </PageLayout>

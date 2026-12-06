@@ -7,14 +7,15 @@ import { SITE_URL } from "@/lib/site";
 import AdSlot from "@/components/ui/AdSlot";
 import DailyReminder from "@/components/ui/DailyReminder";
 import { GameMark } from "@/components/ui/GameArt";
-import StoryThumb from "@/components/ui/StoryThumb";
+import NewsBrief from "@/components/news/NewsBrief";
+import DoneForToday from "@/components/news/DoneForToday";
 import { usePlay, usePlayRuntime } from "@/lib/games/playStore";
 import { useAggregateStats } from "@/lib/games/record";
 import { useHubModel } from "@/components/hub/useHubModel";
 import { formatClock } from "@/lib/games/format";
-import { SEED_READ_NEXT } from "@/lib/games/seed";
 import type { GameConfig } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
+import type { NewsStory } from "@/lib/news";
 
 /**
  * `1a` results — replaces the play view on the same URL when the puzzle is
@@ -26,12 +27,14 @@ export default function ResultsCard({
   date,
   today,
   isToday,
+  news,
   onReplay,
 }: {
   config: GameConfig;
   date: PuzzleDate;
   today: PuzzleDate;
   isToday: boolean;
+  news: NewsStory[];
   onReplay(): void;
 }) {
   const status = usePlay<unknown, unknown, string>((s) => s.status);
@@ -40,7 +43,7 @@ export default function ResultsCard({
   const moveCount = usePlay<unknown, unknown, number>((s) => s.moves.length);
   const { rules, puzzle } = usePlayRuntime();
   const stats = useAggregateStats(today);
-  const { all } = useHubModel(today);
+  const { all, allSolved } = useHubModel(today);
   const [shared, setShared] = useState(false);
 
   const won = status === "won";
@@ -54,6 +57,8 @@ export default function ResultsCard({
     : [{ label: "Moves", value: String(moveCount) }];
   // The secondary CTA routes to the next unplayed game of the day.
   const next = all.find((g) => g.config.id !== config.id && g.status !== "solved");
+  // The last of today's set: sign off and hand the reader to the news.
+  const doneForToday = isToday && allSolved;
 
   const share = async () => {
     const text = [
@@ -142,6 +147,10 @@ export default function ResultsCard({
             >
               Next: {next.config.shortTitle}
             </Link>
+          ) : doneForToday && news.length > 0 ? (
+            <a href="#news" className="btn btn-outline flex-1" style={{ height: 48 }}>
+              Read the news
+            </a>
           ) : (
             <Link href="/you" className="btn btn-outline flex-1" style={{ height: 48 }}>
               Your record
@@ -167,7 +176,13 @@ export default function ResultsCard({
         </button>
       </div>
 
-      <div style={{ padding: "20px 20px 0" }}>
+      {doneForToday && (
+        <div id="news" className="scroll-mt-4" style={{ padding: "24px 20px 0" }}>
+          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
+        </div>
+      )}
+
+      <div style={{ padding: "24px 20px 0" }}>
         <AdSlot width={300} height={250} note="post-game" fullWidth />
       </div>
 
@@ -175,42 +190,14 @@ export default function ResultsCard({
         <DailyReminder />
       </div>
 
-      <div style={{ padding: "26px 20px 0" }}>
-        <div className="rule-strong-t pt-3">
-          <span className="strap">Read next</span>
+      {!doneForToday && news.length > 0 && (
+        <div style={{ padding: "26px 20px 0" }}>
+          <div className="rule-strong-t pt-3">
+            <span className="strap">Read next</span>
+          </div>
+          <NewsBrief stories={news} />
         </div>
-        <div className="mt-2">
-          {SEED_READ_NEXT.map(({ eyebrow, hed, thumb }, i) => (
-            <div
-              key={hed}
-              className="flex items-start gap-3.5 py-3.5"
-              style={{ borderTop: i === 0 ? undefined : "1px solid var(--hair)" }}
-            >
-              <StoryThumb kind={thumb} width={76} height={56} />
-              <div className="min-w-0">
-                <div
-                  style={{
-                    fontFamily: "var(--font-ui)",
-                    fontWeight: 600,
-                    fontSize: 9.5,
-                    letterSpacing: "0.14em",
-                    textTransform: "uppercase",
-                    color: "var(--color-true)",
-                  }}
-                >
-                  {eyebrow}
-                </div>
-                <div
-                  className="display"
-                  style={{ marginTop: 5, fontSize: 15, lineHeight: 1.2 }}
-                >
-                  {hed}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

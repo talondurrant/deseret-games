@@ -4,6 +4,7 @@ import GameRuntime from "@/components/play/GameRuntime";
 import { currentPuzzleDate, msUntilNextDrop } from "@/lib/games/date";
 import { GAMES } from "@/lib/games/registry";
 import { fetchPuzzle } from "@/lib/games/puzzles";
+import { latestNews } from "@/lib/news";
 
 /**
  * The undated URL. It renders today's puzzle through the same runtime rather
@@ -41,6 +42,8 @@ export default async function TodaysPuzzlePage({
   const today = currentPuzzleDate();
   const puzzle = await fetchPuzzle(game, today);
   if (!puzzle) notFound();
+  // For the results card; cached for 15 minutes.
+  const news = await latestNews(4);
 
   return (
     <AppShell
@@ -54,6 +57,7 @@ export default async function TodaysPuzzlePage({
         date={today}
         today={today}
         puzzle={puzzle}
+        news={news}
         isToday
         msUntilNextDrop={msUntilNextDrop()}
       />
