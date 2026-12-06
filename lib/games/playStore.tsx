@@ -32,6 +32,12 @@ export interface ResultSummary {
    * (it isn't shared), e.g. the path Buzz's chain took.
    */
   caption?: string;
+  /**
+   * The number a friend's challenge is decided on, before time — e.g. Hive's
+   * score (higher wins) or Dance's moves (lower wins). Without one, a
+   * challenge is a race against the clock.
+   */
+  versus?: { label: string; value: number; unit: string; lowerWins?: boolean };
 }
 
 /**

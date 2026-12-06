@@ -7,6 +7,7 @@ import { saveResult } from "@/app/actions/results";
 import { GAMES, MODULES } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
 import type { NewsStory } from "@/lib/news";
+import type { Challenge } from "@/lib/games/challenge";
 import PlayScreen from "./PlayScreen";
 
 /**
@@ -23,6 +24,7 @@ export default function GameRuntime({
   puzzle,
   news,
   isToday,
+  challenge = null,
 }: {
   gameId: string;
   date: PuzzleDate;
@@ -32,6 +34,8 @@ export default function GameRuntime({
   news: NewsStory[];
   isToday: boolean;
   msUntilNextDrop: number | null;
+  /** A friend's result, when the page was opened from their share. */
+  challenge?: Challenge | null;
 }) {
   const { rules } = MODULES[gameId];
   const config = GAMES[gameId];
@@ -54,7 +58,7 @@ export default function GameRuntime({
   return (
     <PlayStoreProvider rules={rules} puzzle={puzzle} date={date} onFinish={onFinish}>
       <HydrationGate config={config}>
-        <PlayScreen config={config} date={date} today={today} isToday={isToday} news={news} />
+        <PlayScreen config={config} date={date} today={today} isToday={isToday} news={news} challenge={challenge} />
       </HydrationGate>
     </PlayStoreProvider>
   );

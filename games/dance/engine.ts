@@ -363,6 +363,7 @@ export function danceRules(gameId: string): GameRules<DancePuzzle, DanceBoard, D
           { label: "Replays", value: String(board.replays) },
         ],
         share: shareLines(board, puzzle),
+        versus: { label: "Moves", value: board.moves, unit: "moves", lowerWins: true },
       };
     },
   };

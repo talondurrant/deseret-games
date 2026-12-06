@@ -80,6 +80,7 @@ dropped and they start the new version fresh.
 | `/` | `1a` hub / `2c` desktop hub | Two compositions over one model, swapped at 1024px |
 | `/games/[game]` | `1a` play / `1b` desktop play | Today's puzzle; stable shareable URL |
 | `/games/[game]/[date]` | same | Canonical dated URL; future dates 404 |
+| `/games/[game]/[date]/vs/[token]` | — | A friend's challenge: same puzzle, sharer's result to beat, its own unfurl image; noindex |
 | — | `1a` results | Replaces play in place on completion, same URL. A puzzle solved in this visit first plays its finale over the finished board (`Finale.tsx`); results carry links back to the hub and deseret.com |
 | `/archive` | `2a` archive | Calendar scoped to one game by the filter chips |
 | `/stats` | — | Public leaderboards: today's totals, today's fastest per game, longest streaks, most solved this month |
@@ -193,7 +194,12 @@ lays out correctly with any number of games, including one.
   removes every slot rather than blanking it.
 - The how-to-play sheet
   (bottom sheet on mobile, modal on desktop), archive month paging and game
-  filtering, share via `navigator.share` with a clipboard fallback.
+  filtering.
+- **Challenges.** Sharing a result sends a link that opens the same puzzle with
+  the sharer's time (and the game's `versus` number) to beat. The friend sees
+  who challenged them above the board and a head-to-head on results, with
+  "Send it back" to keep it going. The result rides in the URL
+  (`lib/games/challenge.ts`), so it needs no server state and works for guests.
 
 ### What is deliberately stubbed
 
