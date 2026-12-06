@@ -209,6 +209,11 @@ export function createPlayStore<Puzzle, Board, Move>(
         },
         onRehydrateStorage: () => (state) => {
           state?.setHydrated?.();
+          // `merge` restores an in-progress game with the clock stopped; start
+          // a fresh segment now, unless the tab is already in the background.
+          if (typeof document !== "undefined" && document.visibilityState === "visible") {
+            state?.resume?.();
+          }
         },
       },
     ),
@@ -273,14 +278,22 @@ export function PlayStoreProvider<Puzzle, Board, Move>({
     void (store as unknown as Rehydratable).persist.rehydrate();
   }, [store]);
 
-  // Stop the clock when the reader tabs away or backgrounds the app.
+  // Stop the clock when the reader tabs away or backgrounds the app, and bank
+  // the running segment when they navigate elsewhere in the app — otherwise it
+  // never reaches storage and they come back to a stale (often 0:00) time.
   useEffect(() => {
     const onVisibility = () => {
       if (document.visibilityState === "hidden") store.getState().pause();
       else store.getState().resume();
     };
+    // Re-mounts (Strict Mode, or returning to an already-hydrated store) need
+    // the clock restarted; a no-op if the game isn't in progress.
+    if (document.visibilityState === "visible") store.getState().resume();
     document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      store.getState().pause();
+    };
   }, [store]);
 
   const [runtime] = useState<PlayRuntime>(() => ({
