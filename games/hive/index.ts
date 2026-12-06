@@ -39,10 +39,11 @@ export const hiveGame: GameModule<HivePuzzle, HiveBoard, HiveMove> = {
   samplePuzzle: (ctx) => generateHive(rngFrom(`hive:${ctx.date}`), sizeForDate(ctx.date)),
   template: (ctx) => generateHive(rngFrom(`hive:template:${ctx.date}`), { width: 6, height: 6 }),
   help: [
-    ["Close a wall", "Tap an open (dashed) wall between two cells to close it. Each tap is a move."],
+    ["Close a wall", "Tap the gap between two cells to close that wall. Each tap is a move."],
     ["The bees help", "When a cell has three closed sides, the fourth closes by itself — and that can set off its neighbours."],
     ["Fill the comb", "A cell sealed on all four sides fills with honey. Fill every cell to finish."],
     ["Par", "Par is the fewest moves that can do it. Moves are counted against it."],
+    ["Chains", "Every cell one tap seals is a link in its chain. The first is worth 10, the second 20, the third 30 — so a tap that sets off a long cascade scores far more than sealing cells one by one."],
     ["Strategy", "Only spend a move on a wall that sits on a loop. A wall on no loop will close itself later — tapping it wastes a move."],
   ],
 };

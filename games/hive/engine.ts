@@ -13,6 +13,12 @@ import { randInt, shuffle, type Rng } from "../shared/random";
  * wall is closed. Fewer clicks is better, and par is computed exactly (see
  * `parOf`).
  *
+ * Score rewards chains: every cell a click seals, directly or through the
+ * cascade it sets off, is one link, and the nth link of a chain is worth
+ * `CHAIN_STEP × n` (see `chainPoints`). Saving loops up for one big cascade
+ * outscores sealing cells one at a time. Cells the starting layout already
+ * fills score nothing.
+ *
  * Server-safe: no React, no browser APIs.
  *
  * ## Payload (what admins author)
@@ -42,6 +48,12 @@ import { randInt, shuffle, type Rng } from "../shared/random";
 export const MIN_SIZE = 3;
 export const MAX_SIZE = 10;
 
+/** Points for the first cell of a chain; the nth cell is worth n times this. */
+export const CHAIN_STEP = 10;
+
+/** Points for one click that seals `cells` cells: 10, 30, 60, 100, … */
+export const chainPoints = (cells: number) => (CHAIN_STEP * cells * (cells + 1)) / 2;
+
 // --- Types -------------------------------------------------------------------
 
 /** The authored payload, as stored. */
@@ -69,6 +81,12 @@ export interface HiveBoard {
   closed: number[];
   /** Clicks that closed a wall. */
   clicks: number;
+  /** Chain points so far. */
+  score: number;
+  /** Cells sealed by the most recent click. */
+  lastChain: number;
+  /** Most cells any one click has sealed. */
+  bestChain: number;
 }
 
 /** Close the wall with this edge id. */
@@ -208,6 +226,9 @@ export function closeWall(geo: Geometry, closed: number[], e: number): CascadeSt
   cascade(geo, closed, [a, b], steps);
   return steps;
 }
+
+/** How many cells a click's cascade sealed: the length of its chain. */
+export const sealedBy = (steps: CascadeStep[]) => steps.reduce((n, step) => n + step.cells.length, 0);
 
 /** The cascade a click would trigger, without changing anything. */
 export function cascadeFor(geo: Geometry, closed: ArrayLike<number>, e: number): CascadeStep[] {
@@ -408,11 +429,11 @@ export function parseHivePuzzle(raw: unknown, ctx: PuzzleContext): HivePuzzle {
 export function hiveRules(gameId: string): GameRules<HivePuzzle, HiveBoard, HiveMove> {
   return {
     gameId,
-    version: 1,
+    version: 2,
 
     createBoard(puzzle) {
       const geo = geometry(puzzle.width, puzzle.height);
-      return { closed: settle(geo, toClosed(puzzle.walls)), clicks: 0 };
+      return { closed: settle(geo, toClosed(puzzle.walls)), clicks: 0, score: 0, lastChain: 0, bestChain: 0 };
     },
 
     applyMove(board, move, puzzle) {
@@ -420,8 +441,11 @@ export function hiveRules(gameId: string): GameRules<HivePuzzle, HiveBoard, Hive
       const e = move?.e;
       if (!Number.isInteger(e) || e < 0 || e >= geo.edgeCount || board.closed[e]) return;
       // `board.closed` is an Immer draft; closeWall only indexes and assigns.
-      closeWall(geo, board.closed, e);
+      const chain = sealedBy(closeWall(geo, board.closed, e));
       board.clicks += 1;
+      board.score += chainPoints(chain);
+      board.lastChain = chain;
+      board.bestChain = Math.max(board.bestChain, chain);
       if (board.closed.every(Boolean)) return "won";
     },
 
@@ -435,10 +459,13 @@ export function hiveRules(gameId: string): GameRules<HivePuzzle, HiveBoard, Hive
       const verdict = over <= 0 ? "🍯 Perfect comb" : `🍯 +${over} over par`;
       return {
         stats: [
-          { label: "Moves", value: String(board.clicks) },
-          { label: "Par", value: String(puzzle.par) },
+          { label: "Score", value: String(board.score) },
+          { label: "Moves / par", value: `${board.clicks}/${puzzle.par}` },
         ],
-        share: [`⬢ ${board.clicks} clicks · par ${puzzle.par}`, verdict],
+        share: [
+          `⬢ ${board.score} pts · best chain ${board.bestChain}`,
+          `${board.clicks} clicks · par ${puzzle.par} · ${verdict}`,
+        ],
       };
     },
   };

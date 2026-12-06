@@ -8,6 +8,7 @@ import BoardFrame from "../shared/BoardFrame";
 import HiveGrid from "./HiveGrid";
 import {
   cascadeFor,
+  chainPoints,
   edgeLocation,
   geometry,
   isFilled,
@@ -66,8 +67,10 @@ export default function HiveBoardView({ config, puzzle: rawPuzzle }: BoardProps)
 
   const left = geo.cellCount - filled;
   const hint = done
-    ? `Every cell sealed in ${board.clicks} ${board.clicks === 1 ? "move" : "moves"}.`
-    : board.clicks === 0
+    ? `Every cell sealed in ${board.clicks} ${board.clicks === 1 ? "move" : "moves"}. Best chain ${board.bestChain}.`
+    : board.lastChain >= 2
+      ? `Chain of ${board.lastChain}! +${chainPoints(board.lastChain)}`
+      : board.clicks === 0
       ? "Tap a gap between two cells to close that wall."
       : wasted > 0
         ? `${wasted} over par — a wall on no loop closes itself.`
@@ -80,6 +83,7 @@ export default function HiveBoardView({ config, puzzle: rawPuzzle }: BoardProps)
       stats={[
         ["Moves", board.clicks],
         ["Par", puzzle.par],
+        ["Score", board.score],
       ]}
       hint={hint}
       controls={
