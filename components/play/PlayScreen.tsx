@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, HelpCircle, MoreHorizontal } from "lucide-react";
 import { PageLayout } from "@/components/chrome/AppShell";
 import { useHelp } from "@/components/providers/AppProviders";
 import { usePlay, usePlayProgress, usePlayRuntime, useElapsedMs } from "@/lib/games/playStore";
 import { formatClock } from "@/lib/games/format";
+import { hasSeenHowTo } from "@/lib/prefs";
 import { addDays, formatShortDate, type PuzzleDate } from "@/lib/games/date";
 import { MODULES, type GameConfig } from "@/lib/games/registry";
 import { BOARDS } from "@/games/boards";
@@ -50,6 +51,13 @@ export default function PlayScreen({
   // first status is the stored one: already finished means no finale.
   const finished = status === "won" || status === "lost";
   const [celebrated, setCelebrated] = useState(finished);
+
+  // A reader opening a game they've never played gets the intro demo first —
+  // but not over a puzzle they've already started on another visit. The sheet
+  // marks the game seen, so this fires once per game.
+  useEffect(() => {
+    if (status === "unstarted" && !hasSeenHowTo(config.id)) openHelp(config.id, "intro");
+  }, [config.id, status, openHelp]);
   const reset = () => {
     setCelebrated(false);
     resetStore();

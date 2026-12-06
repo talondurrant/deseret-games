@@ -43,3 +43,26 @@ export function subscribeShowAds(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/**
+ * Whether the reader has seen a game's how-to-play, so the first-time intro
+ * shows once per game per browser. Opening the sheet any way counts.
+ */
+const howToKey = (gameId: string) => `dn-games:seen-howto:${gameId}`;
+
+export function hasSeenHowTo(gameId: string): boolean {
+  try {
+    return window.localStorage.getItem(howToKey(gameId)) !== null;
+  } catch {
+    // Storage disabled: don't nag on every visit.
+    return true;
+  }
+}
+
+export function markSeenHowTo(gameId: string): void {
+  try {
+    window.localStorage.setItem(howToKey(gameId), "1");
+  } catch {
+    // Non-fatal.
+  }
+}

@@ -8,7 +8,8 @@ import { scoutGame } from "./scout";
  *
  * To add a game: create `games/<id>/` with an `index.ts` exporting its
  * `GameModule` and a `Board.tsx`, add the module here, and add its board to
- * `games/boards.ts` (and its editor, if it has one, to `games/editors.ts`).
+ * `games/boards.ts` (and its editor, if it has one, to `games/editors.ts`, and
+ * its how-to-play demo, if it has one, to `games/howto.tsx`).
  * Nothing else in the app needs to change.
  */
 export const INSTALLED_GAMES: GameModule[] = [hiveGame, danceGame, scoutGame];

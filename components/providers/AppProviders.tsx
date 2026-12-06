@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { FEATURED_GAME_ID } from "@/lib/games/registry";
-import HelpSheet from "@/components/ui/HelpSheet";
+import HelpSheet, { type HelpMode } from "@/components/ui/HelpSheet";
 import AccountSync from "./AccountSync";
 import {
   getShowAds,
@@ -27,8 +27,9 @@ import {
  *    first-class layout rather than a gap, so every slot reads one flag. The
  *    toggle lives on the You screen.
  * 2. The how-to-play sheet — opened from the masthead, from the play view's `?`
- *    button, and from the desktop "How to play" button, so it is mounted once
- *    at the shell and addressed by game id.
+ *    button, from the desktop "How to play" button, and as the first-time
+ *    intro when a reader opens a game they've never played, so it is mounted
+ *    once at the shell and addressed by game id.
  */
 
 interface AdsValue {
@@ -43,7 +44,7 @@ export function useAds(): AdsValue {
 }
 
 interface HelpValue {
-  openHelp(gameId?: string): void;
+  openHelp(gameId?: string, mode?: HelpMode): void;
 }
 
 const HelpContext = createContext<HelpValue>({ openHelp: () => {} });
@@ -54,24 +55,26 @@ export function useHelp(): HelpValue {
 
 export default function AppProviders({ children }: { children: ReactNode }) {
   const showAds = useSyncExternalStore(subscribeShowAds, getShowAds, getShowAdsServer);
-  const [helpGameId, setHelpGameId] = useState<string | null>(null);
+  const [help, setHelp] = useState<{ gameId: string; mode: HelpMode } | null>(null);
 
-  const openHelp = useCallback((gameId?: string) => {
-    setHelpGameId(gameId ?? FEATURED_GAME_ID);
+  const openHelp = useCallback((gameId?: string, mode: HelpMode = "rules") => {
+    setHelp({ gameId: gameId ?? FEATURED_GAME_ID, mode });
   }, []);
 
   const ads = useMemo(() => ({ showAds, setShowAds: writeShowAds }), [showAds]);
-  const help = useMemo(() => ({ openHelp }), [openHelp]);
+  const helpValue = useMemo(() => ({ openHelp }), [openHelp]);
 
   return (
     <AdsContext.Provider value={ads}>
-      <HelpContext.Provider value={help}>
+      <HelpContext.Provider value={helpValue}>
         {children}
         <AccountSync />
-        {helpGameId && (
+        {help && (
           <HelpSheet
-            gameId={helpGameId}
-            onClose={() => setHelpGameId(null)}
+            key={`${help.gameId}:${help.mode}`}
+            gameId={help.gameId}
+            mode={help.mode}
+            onClose={() => setHelp(null)}
           />
         )}
       </HelpContext.Provider>
