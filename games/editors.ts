@@ -13,4 +13,5 @@ export const EDITORS: Record<string, ComponentType<EditorProps>> = {
   hive: dynamic(() => import("./hive/Editor")),
   dance: dynamic(() => import("./dance/Editor")),
   scout: dynamic(() => import("./scout/Editor")),
+  buzz: dynamic(() => import("./buzz/Editor")),
 };

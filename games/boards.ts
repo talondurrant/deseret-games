@@ -15,4 +15,5 @@ export const BOARDS: Record<string, ComponentType<BoardProps>> = {
   hive: dynamic(() => import("./hive/Board")),
   dance: dynamic(() => import("./dance/Board")),
   scout: dynamic(() => import("./scout/Board")),
+  buzz: dynamic(() => import("./buzz/Board")),
 };

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { GameConfig } from "../types";
 
 /**
- * The frame every board sits in, so the three games share one layout: a
+ * The frame every board sits in, so the games share one layout: a
  * headline and the game's running numbers across the top of the canvas, the
  * drawing filling the middle, one line of guidance under it, and the controls
  * beneath the canvas.

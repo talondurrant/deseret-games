@@ -16,4 +16,5 @@ export const HOWTOS: Record<string, ComponentType> = {
   hive: dynamic(() => import("./hive/HowTo"), { loading }),
   dance: dynamic(() => import("./dance/HowTo"), { loading }),
   scout: dynamic(() => import("./scout/HowTo"), { loading }),
+  buzz: dynamic(() => import("./buzz/HowTo"), { loading }),
 };

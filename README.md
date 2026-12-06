@@ -89,14 +89,18 @@ dropped and they start the new version fresh.
 
 ## The games
 
-All three are daily, one puzzle per game per day. Difficulty is the puzzle's
+All four are daily, one puzzle per game per day. Difficulty is the puzzle's
 size, which the admin picks; the generated stand-ins grow from Monday to Saturday.
+Buzz is the exception: its content is words, so its stand-ins are dealt from a
+hand-written bank of chains (`games/buzz/chains.ts`) rather than generated: each
+chain has a key and sums at five levels, and the seed deals one per level.
 
 | Game | Goal | Scored on |
 |---|---|---|
 | **Hive** (`games/hive`) | Close walls on a square grid; a cell walled on three sides closes its fourth, which can cascade. Fill every cell | Clicks against par. Par is exact: open walls − cells + components after the opening cascade, so the only wasted click is on a wall that sits on no loop |
 | **Dance** (`games/dance`) | Watch a sequence of flashes (cells blocked on move 1, 2, …), then fly the bee to the centre. One move is any path of adjacent cells; entering a cell blocked in that move's flash stops the bee there. Flashes loop | Moves against par (BFS over cell × flash), plus replays of the dance, which count against you |
 | **Scout** (`games/scout`) | Draw one closed loop from the hive through empty cells so each flower is touched (path cells on its four sides) exactly as many times as it has petals | Time. The payload carries the author's solution so `parsePuzzle` can prove the puzzle solvable; it's stripped before the board sees it |
+| **Buzz** (`games/buzz`) | Word math as a chain: a solved key to start from (`human − adult = baby`), then five sums (`baby + cow = ?`), easiest to hardest, typed into one tile per letter. The harder sums use earlier answers as terms (`calf − cow + leg = muscle`, then `muscle − leg + arm`). Three tries each: a miss shows the hint, a second fills in the first letter, a third fills in the answer | Points: 3, 2 or 1 by try plus a level bonus (+0 on the first sum to +4 on the fifth; 25 is perfect), 0 if filled in; then time |
 
 Each game folder has an `engine.ts` (rules, parser, solver, seeded generator;
 server-safe), `index.ts` (the module), `Board.tsx`, an `Editor.tsx` for the
@@ -114,7 +118,7 @@ games/
   boards.ts       Board components by key, code-split (client)
   editors.ts      Admin editors by key, code-split (client)
   art.ts          Cover art and marks by game id (server-safe)
-  hive/ dance/ scout/  The games
+  hive/ dance/ scout/ buzz/  The games
   shared/
     random.ts     Seeded randomness for the generators
     BoardFrame.tsx The frame every board sits in: headline, stats, hint, controls

@@ -2,6 +2,7 @@ import type { GameModule } from "./types";
 import { hiveGame } from "./hive";
 import { danceGame } from "./dance";
 import { scoutGame } from "./scout";
+import { buzzGame } from "./buzz";
 
 /**
  * Installed games, in display order. The first one is the hub's featured game.
@@ -12,4 +13,4 @@ import { scoutGame } from "./scout";
  * its how-to-play demo, if it has one, to `games/howto.tsx`).
  * Nothing else in the app needs to change.
  */
-export const INSTALLED_GAMES: GameModule[] = [hiveGame, danceGame, scoutGame];
+export const INSTALLED_GAMES: GameModule[] = [hiveGame, danceGame, scoutGame, buzzGame];

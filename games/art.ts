@@ -3,6 +3,7 @@ import type { ArtProps } from "./shared/art/scene";
 import { HiveCover, HiveMark } from "./hive/art";
 import { DanceCover, DanceMark } from "./dance/art";
 import { ScoutCover, ScoutMark } from "./scout/art";
+import { BuzzCover, BuzzMark } from "./buzz/art";
 
 /**
  * Each game's cover art and mark, keyed by game id. Drawn from the shared
@@ -22,4 +23,5 @@ export const ART: Record<string, GameArtSet> = {
   hive: { Cover: HiveCover, Mark: HiveMark },
   dance: { Cover: DanceCover, Mark: DanceMark },
   scout: { Cover: ScoutCover, Mark: ScoutMark },
+  buzz: { Cover: BuzzCover, Mark: BuzzMark },
 };

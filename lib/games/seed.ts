@@ -29,12 +29,14 @@ const DEMO_SKIPPED: Record<string, number[]> = {
   hive: [3, 21, 34, 48, 77, 90, 118, 150],
   dance: [5, 9, 40, 66, 103, 131],
   scout: [2, 7, 18, 29, 61, 84, 112, 160],
+  buzz: [4, 11, 26, 38, 59, 73, 101, 125, 147],
 };
 
 const DEMO_AVERAGE: Record<string, string> = {
   hive: "2:48",
   dance: "1:51",
   scout: "5:12",
+  buzz: "2:06",
 };
 
 /** A plausible record for one game, up to yesterday. Games the fixture doesn't know get none. */

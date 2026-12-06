@@ -27,6 +27,11 @@ export interface ResultSummary {
   stats?: Array<{ label: string; value: string }>;
   /** Extra share lines, e.g. an emoji grid. */
   share?: string[];
+  /**
+   * One line under the stats on the results card, for the reader's eyes only
+   * (it isn't shared), e.g. the path Buzz's chain took.
+   */
+  caption?: string;
 }
 
 /**

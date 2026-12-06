@@ -119,6 +119,11 @@ export default function ResultsCard({
             <Stat key={label} value={value} label={label} />
           ))}
         </div>
+        {summary.caption && (
+          <p className="deck mt-4 text-center" style={{ fontSize: 15 }}>
+            {summary.caption}
+          </p>
+        )}
 
         <div className="mt-6 flex gap-2.5">
           <button
