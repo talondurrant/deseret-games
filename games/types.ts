@@ -38,15 +38,10 @@ export interface GameConfig {
   cadence: string;
   /** The cover card's one-line rule of play. */
   rule: string;
-  /** The newspaper-grid hero card is written tighter than the cover card. */
-  heroHed: string;
-  heroDeck: string;
   /** Status line under the name in the mobile hub grid. */
   gridMeta: string;
   /** Meta line in the desktop hub list and the play view's "Up next". */
   listMeta: string;
-  /** Sits beside the cover card's CTA. */
-  avgLabel: string;
   /** Set by the registry from the game's position. */
   fill: CoverFill;
   /** Free, metered, or subscriber-only. Not enforced in the prototype. */

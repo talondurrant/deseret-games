@@ -1,10 +1,10 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "@/db";
-import { GAMES, gameList } from "@/lib/games/registry";
+import { GAMES, gameList, gamesOn } from "@/lib/games/registry";
 import { addDays, daysBetween, startOfMonth, type PuzzleDate } from "@/lib/games/date";
 import { DEMO_HISTORY } from "@/lib/games/seed";
-import { streaks } from "@/lib/games/stats";
+import { streaks, sweptDays, type Histories } from "@/lib/games/stats";
 
 /**
  * The public stats page: everyone's results, ranked. Only signed-in readers'
@@ -90,16 +90,17 @@ export async function leaderboard(today: PuzzleDate, readerId: string | null): P
     };
   });
 
-  // Section-wide streaks: consecutive days with at least one solve.
-  const solvedDays = new Map<string, Set<PuzzleDate>>();
+  // Section-wide streaks: consecutive days with every game solved.
+  const byUser = new Map<string, Histories>();
   for (const r of rows) {
     if (!r.won) continue;
-    if (!solvedDays.has(r.userId)) solvedDays.set(r.userId, new Set());
-    solvedDays.get(r.userId)!.add(r.date);
+    const histories = byUser.get(r.userId) ?? {};
+    byUser.set(r.userId, histories);
+    (histories[r.gameId] ??= {})[r.date] = { won: true, elapsedMs: r.elapsedMs, moveCount: 0 };
   }
-  const current = [...solvedDays].map(([userId, days]) => ({
+  const current = [...byUser].map(([userId, histories]) => ({
     userId,
-    value: streaks(days, today).current,
+    value: streaks(sweptDays(histories, gamesOn), today).current,
   }));
 
   const monthStart = startOfMonth(today);

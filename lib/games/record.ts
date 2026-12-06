@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { get as idbGet, keys as idbKeys } from "idb-keyval";
 import { getProfileStore, streaksFrom, type ProfileState } from "./profileStore";
 import { playKey } from "./storage";
-import { FEATURED_GAME_ID, GAME_ORDER, GAMES } from "./registry";
+import { FEATURED_GAME_ID, GAME_ORDER, GAMES, gamesOn } from "./registry";
 import { DEMO_HISTORY, demoHistory } from "./seed";
 import {
   recentSolves,
-  solvedDays,
+  sweptDays,
   streaks,
   summarizeGame,
   type DayStatus,
@@ -109,7 +109,7 @@ export function useAggregateStats(today: PuzzleDate): AggregateStats {
 
   return useMemo(() => {
     const histories = Object.fromEntries(GAME_ORDER.map((id) => [id, records[id].history]));
-    const days = solvedDays(histories);
+    const days = sweptDays(histories, gamesOn);
     const { current, best } = streaks(days, today);
 
     let played = 0;
@@ -157,14 +157,16 @@ export function useSolveChart(limit = 12) {
 
 export interface WeekDay {
   date: PuzzleDate;
+  /** Every game solved — the day counts toward the streak. */
   solved: boolean;
+  /** How many of the games were solved, for drawing partial days. */
+  solvedCount: number;
   status: DayStatus;
 }
 
 /**
- * The seven-day strip shared by the mobile hub's "Your week" and the desktop
- * hub's "This week's archive". Monday-start, to match the mock's M T W T F S S
- * labels. A day counts as solved if any game was solved on it.
+ * The seven-day strip in the hub's streak prompt. Monday-start, to match the
+ * M T W T F S S labels. A day counts as solved only once every game is.
  */
 export function useWeek(today: PuzzleDate): WeekDay[] {
   const records = useAllHistories();
@@ -176,10 +178,12 @@ export function useWeek(today: PuzzleDate): WeekDay[] {
 
     return Array.from({ length: 7 }, (_, i) => {
       const date = addDays(monday, i);
-      const solved = GAME_ORDER.some((id) => records[id].history[date]?.won);
+      const required = gamesOn(date);
+      const solvedCount = required.filter((id) => records[id].history[date]?.won).length;
+      const solved = required.length > 0 && solvedCount === required.length;
       const status: DayStatus =
         date > today ? "future" : date === today ? "today" : solved ? "solved" : "missed";
-      return { date, solved, status };
+      return { date, solved, solvedCount, status };
     });
   }, [records, today]);
 }

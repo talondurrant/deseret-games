@@ -3,8 +3,8 @@ import type { DayStatus } from "@/lib/games/stats";
 
 /**
  * One day in a calendar or week strip. The states mean the same thing
- * everywhere they appear — the archive calendar, the desktop week strip, and
- * the hub's "Your week" all read from this table.
+ * everywhere they appear — the archive calendar, and anywhere else a day is
+ * drawn read from this table.
  */
 export function dayCellStyle(status: DayStatus): CSSProperties {
   switch (status) {

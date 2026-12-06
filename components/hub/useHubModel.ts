@@ -8,7 +8,7 @@ import type { PuzzleDate } from "@/lib/games/date";
 
 /**
  * Everything both hub layouts need, resolved once. The mobile grid and the
- * desktop list show the same five games in the same states — only the
+ * desktop grid show the same games in the same states — only the
  * composition differs — so the model has no business being computed twice.
  */
 
@@ -83,18 +83,14 @@ export function useHubModel(today: PuzzleDate) {
     [games, histories, peeks, today],
   );
 
-  const featured = model[0];
-  const supporting = model.slice(1);
+  // Where the streak prompt sends the reader: back to a half-finished puzzle,
+  // else the first one not yet solved.
+  const next =
+    model.find((g) => g.status === "in_progress") ??
+    model.find((g) => g.status === "new") ??
+    null;
   // From the model rather than `stats`, so it agrees with the badges on screen.
   const allSolved = model.every((g) => g.status === "solved");
 
-  return { featured, supporting, all: model, allSolved, stats, week };
-}
-
-/** "Three days solved. Keep the streak alive." — written from the live week. */
-export function weekClosingLine(solvedDays: number): string {
-  const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
-  if (solvedDays === 0) return "Nothing solved yet. Start the week.";
-  const day = solvedDays === 1 ? "day" : "days";
-  return `${words[solvedDays]} ${day} solved. Keep the streak alive.`;
+  return { all: model, next, allSolved, stats, week };
 }

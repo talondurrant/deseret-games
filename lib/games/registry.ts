@@ -34,6 +34,10 @@ export const FEATURED_GAME_ID = GAME_ORDER[0];
 
 export const gameList = (): GameConfig[] => GAME_ORDER.map((id) => GAMES[id]);
 
+/** The games running on `date` — all of them must be solved for it to count toward a streak. */
+export const gamesOn = (date: PuzzleDate): string[] =>
+  GAME_ORDER.filter((id) => date >= GAMES[id].archiveStart);
+
 /** The games that are not today's headline, in hub order. */
 export const supportingGames = (): GameConfig[] =>
   gameList().filter((g) => g.id !== FEATURED_GAME_ID);

@@ -1,5 +1,4 @@
 import { Check } from "lucide-react";
-import { formatShortClock } from "@/lib/games/format";
 
 /**
  * The marks for a finished puzzle. One look everywhere a game is listed —
@@ -15,27 +14,6 @@ export function SolvedBadge({ size = 22 }: { size?: number }) {
       aria-label="Solved"
     >
       <Check size={Math.round(size * 0.68)} strokeWidth={3} aria-hidden />
-    </span>
-  );
-}
-
-/** Laid over a game's cover art once today's puzzle is solved. */
-export function SolvedStamp({ ms }: { ms: number | null }) {
-  return (
-    <span
-      className="absolute left-3 top-3 inline-flex items-center gap-2 bg-ink"
-      style={{
-        padding: "5px 10px 5px 5px",
-        fontFamily: "var(--font-ui)",
-        fontWeight: 600,
-        fontSize: 11,
-        letterSpacing: "0.12em",
-        textTransform: "uppercase",
-        color: "var(--color-paper)",
-      }}
-    >
-      <SolvedBadge size={18} />
-      Solved{ms !== null && ` · ${formatShortClock(ms)}`}
     </span>
   );
 }

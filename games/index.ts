@@ -5,7 +5,7 @@ import { scoutGame } from "./scout";
 import { buzzGame } from "./buzz";
 
 /**
- * Installed games, in display order. The first one is the hub's featured game.
+ * Installed games, in display order.
  *
  * To add a game: create `games/<id>/` with an `index.ts` exporting its
  * `GameModule` and a `Board.tsx`, add the module here, and add its board to

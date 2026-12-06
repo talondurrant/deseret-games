@@ -17,17 +17,29 @@ export type Histories = Record<string, Record<PuzzleDate, DayRecord>>;
  */
 export type DayStatus = "solved" | "missed" | "open" | "today" | "future" | "none";
 
-/** Dates on which the reader solved at least one game. */
-export function solvedDays(histories: Histories): Set<PuzzleDate> {
-  const days = new Set<PuzzleDate>();
+/**
+ * Dates on which the reader solved every game that was running that day — the
+ * days that count toward the streak. `gamesOn` says which games a date asks
+ * for, so a game added later doesn't retroactively break older streaks.
+ */
+export function sweptDays(
+  histories: Histories,
+  gamesOn: (date: PuzzleDate) => string[],
+): Set<PuzzleDate> {
+  const dates = new Set<PuzzleDate>();
   for (const history of Object.values(histories)) {
-    for (const [date, record] of Object.entries(history)) if (record.won) days.add(date);
+    for (const [date, record] of Object.entries(history)) if (record.won) dates.add(date);
   }
-  return days;
+  return new Set(
+    [...dates].filter((date) => {
+      const required = gamesOn(date);
+      return required.length > 0 && required.every((id) => histories[id]?.[date]?.won);
+    }),
+  );
 }
 
 /**
- * The section-wide streak: consecutive days with at least one solve. It is
+ * The section-wide streak: consecutive days with every game solved. It is
  * still alive on a day the reader hasn't played yet — today only ends it once
  * it's over — so it counts back from yesterday until something is solved today.
  */

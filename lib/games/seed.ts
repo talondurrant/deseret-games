@@ -18,18 +18,20 @@ export const DEMO_HISTORY = process.env.NEXT_PUBLIC_DEMO_HISTORY === "1";
 const DEMO_DAYS = 180;
 
 /**
- * Days ago on which the demo reader played nothing at all. They shape the
- * section streak: 12 running now, a best of 41 — the mocks' figures — and they
- * are relative to today, so the demo reads the same whenever it's shown.
+ * Days ago on which the demo reader played nothing at all, and the days each
+ * game was skipped on its own. Either breaks the section streak (it needs every
+ * game solved), so together they shape it: 12 running now, a best of 41 (days
+ * 14–54) — the mocks' figures. Relative to today, so the demo reads the same
+ * whenever it's shown.
  */
 const DEMO_DAYS_OFF = [13, 55, 97, 140];
 
 /** Days ago each game was skipped on its own, on top of the days off. */
 const DEMO_SKIPPED: Record<string, number[]> = {
-  hive: [3, 21, 34, 48, 77, 90, 118, 150],
-  dance: [5, 9, 40, 66, 103, 131],
-  scout: [2, 7, 18, 29, 61, 84, 112, 160],
-  buzz: [4, 11, 26, 38, 59, 73, 101, 125, 147],
+  hive: [77, 118, 160],
+  dance: [118],
+  scout: [77, 160, 172],
+  buzz: [77, 118, 172],
 };
 
 const DEMO_AVERAGE: Record<string, string> = {

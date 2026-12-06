@@ -1,34 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
 import DailyReminder from "@/components/ui/DailyReminder";
-import CoverCard from "@/components/ui/CoverCard";
-import { GameMark } from "@/components/ui/GameArt";
-import { dayCellStyle } from "@/components/ui/DayCell";
+import { GameCover } from "@/components/ui/GameArt";
 import { SolvedBadge, TodayProgress } from "@/components/ui/Solved";
 import DoneForToday from "@/components/news/DoneForToday";
 import type { NewsStory } from "@/lib/news";
-import type { PuzzleDate } from "@/lib/games/date";
+import StreakPrompt from "./StreakPrompt";
 import type { useHubModel } from "./useHubModel";
 
 /**
- * `2c` — the desktop hub. The same five games and the same states as the mobile
- * hub, re-hosted in the 1280px editorial grid: a yellow cover card as the hero,
- * the rest as a hairline list. The rail comes from `PageLayout`.
+ * `2c` — the desktop hub. The same games and the same states as the mobile
+ * hub, re-hosted in the 1280px editorial grid: the streak prompt leads, then
+ * every game as an equal card. No game is featured over the others. The rail
+ * comes from `PageLayout`.
  */
 export default function HubDesktop({
-  today,
   model,
   news,
 }: {
-  today: PuzzleDate;
   model: ReturnType<typeof useHubModel>;
   news: NewsStory[];
 }) {
-  const { featured, supporting, all, allSolved, stats, week } = model;
+  const { all, allSolved, stats } = model;
 
   return (
     <div>
@@ -39,71 +36,65 @@ export default function HubDesktop({
       />
       <TodayProgress states={all.map((g) => g.status)} className="mt-4" />
 
-      {/* With a single game installed, the hero takes the full width. */}
-      <div
-        className="mt-6 grid gap-6"
-        style={{ gridTemplateColumns: supporting.length ? "1.35fr 1fr" : "1fr" }}
-      >
-        <CoverCard
-          config={featured.config}
-          date={today}
-          ctaLabel={featured.ctaLabel}
-          meta={featured.config.avgLabel}
-          size="hero"
-          solvedMs={featured.status === "solved" ? featured.solveMs : undefined}
-        />
+      <div className="mt-6">
+        <StreakPrompt model={model} wide />
+      </div>
 
-        {/*
-          `self-start` matters: the hairgrid paints the hairline colour as its
-          own background, so letting it stretch to the hero's height would
-          leave a stray grey band under the last row.
-        */}
-        {supporting.length > 0 && (
-          <div className="hairgrid self-start">
-            {supporting.map(({ config, listMeta, status }) => (
-              <Link
-                key={config.id}
-                href={`/games/${config.id}`}
-                className="row-hover flex items-center gap-4"
-                style={{
-                  padding: "14px 16px",
-                  background: status === "solved" ? "var(--color-tint)" : undefined,
-                }}
-              >
-                <GameMark gameId={config.id} size={44} />
-                <span className="min-w-0 flex-1">
-                  <span
-                    className="display block truncate"
-                    style={{ fontSize: 18, lineHeight: 1.15 }}
-                  >
+      <div className="mt-8">
+        <div className="hair-b flex items-center justify-between pb-2">
+          <span className="strap">Today&apos;s games</span>
+          <Link href="/archive" className="link-meta flex items-center gap-1">
+            Archive
+            <ArrowRight size={12} strokeWidth={2} />
+          </Link>
+        </div>
+        <div
+          className="hairgrid mt-px"
+          style={{ gridTemplateColumns: `repeat(${Math.min(all.length, 4)}, minmax(0, 1fr))` }}
+        >
+          {all.map(({ config, listMeta, ctaLabel, status }) => (
+            <Link
+              key={config.id}
+              href={`/games/${config.id}`}
+              className="row-hover flex min-w-0 flex-col overflow-hidden"
+              style={{ background: status === "solved" ? "var(--color-tint)" : undefined }}
+            >
+              <GameCover gameId={config.id} height={132} className="hair-b" />
+              <div className="flex flex-1 flex-col" style={{ padding: "16px 16px 18px" }}>
+                {/* The solved mark sits by the title, never over the art. */}
+                <span className="flex items-center justify-between gap-3">
+                  <span className="display" style={{ fontSize: 22, lineHeight: 1.1 }}>
                     {config.title}
                   </span>
+                  {status === "solved" && <SolvedBadge size={24} />}
+                </span>
+                <span className="deck" style={{ marginTop: 6, fontSize: 13.5, lineHeight: 1.4 }}>
+                  {config.rule}
+                </span>
+                <span
+                  className="mt-auto flex items-end justify-between gap-3"
+                  style={{ paddingTop: 14, fontFamily: "var(--font-ui)", fontSize: 12 }}
+                >
                   <span
-                    className="mt-1 block"
                     style={{
-                      fontFamily: "var(--font-ui)",
-                      fontSize: 12,
                       fontWeight: status === "solved" ? 600 : undefined,
                       color: status === "solved" ? "var(--color-true)" : "var(--color-ink-2)",
                     }}
                   >
                     {listMeta}
                   </span>
+                  <span
+                    className="flex shrink-0 items-center gap-1"
+                    style={{ fontWeight: 600, color: "var(--color-ink)" }}
+                  >
+                    {ctaLabel}
+                    <ArrowRight size={12} strokeWidth={2} />
+                  </span>
                 </span>
-                {status === "solved" ? (
-                  <SolvedBadge size={26} />
-                ) : (
-                  <ChevronRight
-                    size={18}
-                    strokeWidth={1.7}
-                    className="shrink-0 text-ink-2"
-                    aria-hidden
-                  />
-                )}
-              </Link>
-            ))}
-          </div>
-        )}
+              </div>
+            </Link>
+          ))}
+        </div>
       </div>
 
       {allSolved && (
@@ -112,46 +103,8 @@ export default function HubDesktop({
         </div>
       )}
 
-      <div className="mt-7">
-        <AdSlot width={728} height={90} note="between hub sections" fullWidth />
-      </div>
-
       <div className="mt-8">
-        <SectionHead
-          title="This week's archive"
-          size="desktop"
-          meta={
-            <Link href="/archive" className="flex items-center gap-1">
-              All months
-              <ArrowRight size={12} strokeWidth={2} />
-            </Link>
-          }
-        />
-        <div className="hairgrid mt-6" style={{ gridTemplateColumns: "repeat(7, 1fr)" }}>
-          {week.map(({ date, status }) => (
-            <Link
-              key={date}
-              href={status === "future" ? "/archive" : `/games/${featured.config.id}/${date}`}
-              aria-disabled={status === "future"}
-              className={status === "future" ? "pointer-events-none" : "row-hover"}
-              style={{ padding: "14px 10px 16px" }}
-            >
-              <div
-                style={{
-                  fontFamily: "var(--font-ui)",
-                  fontWeight: 600,
-                  fontSize: 9,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "var(--color-ink-2)",
-                }}
-              >
-                {weekLabel(date)}
-              </div>
-              <div className="mt-3" style={{ height: 44, ...dayCellStyle(status) }} />
-            </Link>
-          ))}
-        </div>
+        <AdSlot width={728} height={90} note="between hub sections" fullWidth />
       </div>
 
       <div className="mt-8">
@@ -159,14 +112,4 @@ export default function HubDesktop({
       </div>
     </div>
   );
-}
-
-/** "Mon 18" — the day label above each cell in the week strip. */
-function weekLabel(date: PuzzleDate): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  const weekday = new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC",
-    weekday: "short",
-  }).format(d);
-  return `${weekday} ${d.getUTCDate()}`;
 }
