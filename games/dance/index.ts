@@ -23,9 +23,9 @@ export const danceGame: GameModule<DancePuzzle, DanceBoard, DanceMove> = {
     kicker: "Daily · No. {no}",
     stripKicker: "Daily",
     cadence: "Daily",
-    rule: "Watch the waggle dance, then fly home to the hive from memory. Fewest moves wins.",
+    rule: "Watch the flashes, then fly home to the hive one square per flash, only through open squares.",
     heroHed: "Follow the dance",
-    heroDeck: "A scout bee shows the way in. Remember the turns and fly to the hive in as few moves as you can.",
+    heroDeck: "Each flash darkens the grid but leaves a way through. Remember what's open when, and fly to the hive without a bump.",
     gridMeta: "New today",
     listMeta: "Memory · Harder by Saturday",
     avgLabel: "3 min average",
@@ -42,21 +42,21 @@ export const danceGame: GameModule<DancePuzzle, DanceBoard, DanceMove> = {
   parsePuzzle: parseDancePuzzle,
   samplePuzzle: (ctx) => generateDance(rngFrom(`dance:${ctx.date}`), dailySpec(ctx.date)),
   template: (ctx) =>
-    generateDance(rngFrom(`dance-template:${ctx.date}`), { size: 7, flashes: 3, density: 0.22 }),
+    generateDance(rngFrom(`dance-template:${ctx.date}`), { size: 7, routes: 2 }),
   help: [
     [
       "Watch",
-      "The dance plays once for free. Each flash shows the cells you can't fly through on that move: Move 1, Move 2, and so on.",
+      "The dance plays once for free: one flash for every square between the bee and the hive. Each flash blacks out part of the grid and leaves some squares open.",
     ],
     [
       "Plan",
-      "Tap cells to draw the bee's path, one square at a time, up, down or sideways. Tap the last cell again to take it back.",
+      "Tap squares to draw the bee's route, one square at a time, up, down or sideways. Move 1 lands during flash 1, move 2 during flash 2, and so on — each step is numbered with its flash.",
     ],
     [
       "Fly",
-      "Fly sends the bee along the path. A blocked cell stops it where it stands; reaching the hive wins. After the last flash, the dance starts over.",
+      "Fly replays the flashes as the bee moves, one square per flash. Moving into a dark square bumps the bee: it stays put and the move is spent. After the last flash, the dance starts over.",
     ],
     ["Replays", "Watch the dance again whenever you like. Each replay adds one to your score."],
-    ["Par", "The fewest moves that reach the hive. Your score is moves plus replays."],
+    ["Par", "One move per flash: a perfect flight never bumps. Your score is moves plus replays."],
   ],
 };

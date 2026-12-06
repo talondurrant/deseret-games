@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import { rngFrom } from "../shared/random";
 import type { EditorProps } from "../types";
 import {
-  MAX_FLASHES,
   MAX_SIZE,
   MIN_SIZE,
   centreOf,
+  distanceToHive,
   generateDance,
   readPayload,
   solveDance,
@@ -15,12 +15,29 @@ import {
 } from "./engine";
 
 /**
- * Authoring a dance: pick a size and a start, then paint each flash's blocked
- * squares. Par is solved live. The payload stays the readable JSON documented
+ * Authoring a dance: pick a size and a start, then paint each flash's dark
+ * squares. There's one flash per square between the start and the hive, kept
+ * in step as the bee moves. Par and the perfect-route count are solved live. The payload stays the readable JSON documented
  * in `engine.ts`.
  */
 
 const emptyFlash = (size: number) => Array.from({ length: size }, () => ".".repeat(size));
+
+/** A flash with everything dark but the hive. */
+function darkFlash(size: number) {
+  const m = (size - 1) / 2;
+  return Array.from({ length: size }, (_, r) =>
+    Array.from({ length: size }, (_, c) => (r === m && c === m ? "." : "x")).join(""),
+  );
+}
+
+/** Pad or trim the flashes to one per square between the start and the hive. */
+function syncFlashes(p: DancePayload): DancePayload {
+  const need = Math.max(1, distanceToHive(p.start[0] * p.size + p.start[1], p.size));
+  const flashes = p.flashes.slice(0, need);
+  while (flashes.length < need) flashes.push(emptyFlash(p.size));
+  return { ...p, flashes };
+}
 
 /** Best-effort read of whatever's in the payload, so a half-broken one still opens. */
 function normalise(value: unknown): DancePayload {
@@ -31,15 +48,13 @@ function normalise(value: unknown): DancePayload {
     Array.isArray(v.start) && v.start.length === 2
       ? [clamp(Number(v.start[0]) || 0, size), clamp(Number(v.start[1]) || 0, size)]
       : [0, 0];
-  const flashes = (Array.isArray(v.flashes) && v.flashes.length ? v.flashes : [emptyFlash(size)])
-    .slice(0, MAX_FLASHES)
-    .map((f) =>
+  const flashes = (Array.isArray(v.flashes) ? v.flashes : []).map((f) =>
       Array.from({ length: size }, (_, r) => {
         const row = Array.isArray(f) && typeof f[r] === "string" ? f[r] : "";
         return Array.from({ length: size }, (_, c) => (row[c] === "x" || row[c] === "X" ? "x" : ".")).join("");
       }),
     );
-  return { size, start, flashes };
+  return syncFlashes({ size, start, flashes });
 }
 
 const clamp = (n: number, size: number) => Math.min(size - 1, Math.max(0, Math.round(n)));
@@ -63,7 +78,7 @@ function resize(p: DancePayload, size: number): DancePayload {
   });
   let start: [number, number] = [clamp(move(p.start[0]), size), clamp(move(p.start[1]), size)];
   if (start[0] === (size - 1) / 2 && start[1] === (size - 1) / 2) start = [0, 0];
-  return { size, start, flashes };
+  return syncFlashes({ size, start, flashes });
 }
 
 const label = {
@@ -92,13 +107,14 @@ export default function DanceEditor({ value, onChange }: EditorProps) {
 
   const [selected, setSelected] = useState(0);
   const [tool, setTool] = useState<"paint" | "start">("paint");
-  const [gen, setGen] = useState({ size: 7, flashes: 3, density: 22 });
+  const [gen, setGen] = useState({ size: 7, routes: 2 });
   const current = Math.min(selected, flashes.length - 1);
 
-  const analysis = useMemo(() => {
+  const analysis = useMemo((): { error: string } | { par: number; routes: number; route: number[] } => {
     try {
-      const { par } = solveDance(readPayload(payload));
-      return par === null ? { error: "Unsolvable" } : { par };
+      const { par, routes, route } = solveDance(readPayload(payload));
+      if (par === null) return { error: `No route reaches the hive in ${payload.flashes.length} moves` };
+      return { par, routes, route };
     } catch (err) {
       return { error: (err as Error).message };
     }
@@ -110,7 +126,7 @@ export default function DanceEditor({ value, onChange }: EditorProps) {
     const cell = r * size + c;
     if (cell === centre) return;
     if (tool === "start") {
-      commit({ ...payload, start: [r, c] });
+      commit(syncFlashes({ ...payload, start: [r, c] }));
       return;
     }
     const rows = [...flashes[current]];
@@ -120,35 +136,23 @@ export default function DanceEditor({ value, onChange }: EditorProps) {
     commit({ ...payload, flashes: flashes.map((f, i) => (i === current ? rows : f)) });
   };
 
-  const addFlash = () => {
-    if (flashes.length >= MAX_FLASHES) return;
-    commit({ ...payload, flashes: [...flashes, emptyFlash(size)] });
-    setSelected(flashes.length);
-  };
-  const removeFlash = () => {
-    if (flashes.length <= 1) return;
-    commit({ ...payload, flashes: flashes.filter((_, i) => i !== current) });
-    setSelected(Math.max(0, current - 1));
-  };
   const clearFlash = () =>
     commit({ ...payload, flashes: flashes.map((f, i) => (i === current ? emptyFlash(size) : f)) });
+  const darkenFlash = () =>
+    commit({ ...payload, flashes: flashes.map((f, i) => (i === current ? darkFlash(size) : f)) });
 
   const generate = () => {
     const s = gen.size % 2 ? gen.size : gen.size + 1;
     const next = generateDance(rngFrom(Math.floor(Math.random() * 2 ** 32)), {
       size: Math.min(MAX_SIZE, Math.max(MIN_SIZE, s)),
-      flashes: Math.min(MAX_FLASHES, Math.max(1, gen.flashes)),
-      density: gen.density / 100,
+      routes: gen.routes,
     });
     setSelected(0);
     commit(next);
   };
 
-  const others = new Set<number>();
-  flashes.forEach((f, i) => {
-    if (i === current) return;
-    f.forEach((row, r) => [...row].forEach((ch, c) => ch === "x" && others.add(r * size + c)));
-  });
+  // The square a perfect route enters on this flash's move, as a guide.
+  const guide = "route" in analysis ? analysis.route[current] : -1;
 
   const cellPx = Math.floor(380 / size);
 
@@ -158,8 +162,7 @@ export default function DanceEditor({ value, onChange }: EditorProps) {
       <fieldset className="flex flex-wrap items-end gap-3 p-3" style={{ border: "1px solid var(--hair)", borderRadius: 4 }}>
         <legend style={{ ...label, padding: "0 4px" }}>Generate</legend>
         <NumberField label="Size" value={gen.size} min={MIN_SIZE} max={MAX_SIZE} step={2} onChange={(n) => setGen({ ...gen, size: n })} />
-        <NumberField label="Flashes" value={gen.flashes} min={1} max={MAX_FLASHES} onChange={(n) => setGen({ ...gen, flashes: n })} />
-        <NumberField label="Density %" value={gen.density} min={5} max={50} step={1} onChange={(n) => setGen({ ...gen, density: n })} />
+        <NumberField label="Perfect routes" value={gen.routes} min={1} max={6} onChange={(n) => setGen({ ...gen, routes: n })} />
         <button type="button" onClick={generate} className="btn btn-outline" style={{ height: 36, padding: "0 16px" }}>
           Generate
         </button>
@@ -213,6 +216,11 @@ export default function DanceEditor({ value, onChange }: EditorProps) {
           >
             {"error" in analysis ? analysis.error : analysis.par}
           </span>
+          {"routes" in analysis && (
+            <span style={{ fontSize: 12, color: "var(--color-mute)" }}>
+              {analysis.routes === 1 ? "1 perfect route" : `${analysis.routes} perfect routes`}
+            </span>
+          )}
         </div>
       </div>
 
@@ -231,27 +239,12 @@ export default function DanceEditor({ value, onChange }: EditorProps) {
             {i + 1}
           </button>
         ))}
-        <button
-          type="button"
-          onClick={addFlash}
-          disabled={flashes.length >= MAX_FLASHES}
-          className="btn btn-outline"
-          style={{ height: 32, padding: "0 10px" }}
-        >
-          + Add
-        </button>
         <span className="ml-auto flex gap-3">
           <button type="button" onClick={clearFlash} className="link-meta">
             Clear flash {current + 1}
           </button>
-          <button
-            type="button"
-            onClick={removeFlash}
-            disabled={flashes.length <= 1}
-            className="link-meta"
-            style={{ opacity: flashes.length <= 1 ? 0.4 : 1 }}
-          >
-            Remove flash {current + 1}
+          <button type="button" onClick={darkenFlash} className="link-meta">
+            Black out flash {current + 1}
           </button>
         </span>
       </div>
@@ -286,7 +279,7 @@ export default function DanceEditor({ value, onChange }: EditorProps) {
                     width: cellPx,
                     height: cellPx,
                     borderRadius: 6,
-                    border: others.has(cell) && !blocked ? "2px dashed var(--hair-28)" : "none",
+                    border: cell === guide ? "3px solid var(--color-accent)" : "none",
                     background: isCentre
                       ? "var(--color-accent)"
                       : blocked
@@ -306,10 +299,8 @@ export default function DanceEditor({ value, onChange }: EditorProps) {
         </div>
         <p className="mt-2" style={{ fontSize: 12, color: "var(--color-mute)" }}>
           {tool === "paint"
-            ? `Click to block or open a square on flash ${current + 1} (used on move ${current + 1}${
-                flashes.length > 1 ? `, ${current + 1 + flashes.length}, …` : " and every move after"
-              }). Dashed squares are blocked on another flash.`
-            : "Click a square to start the bee there. The hive stays in the centre."}
+            ? `Click to black out or open a square on flash ${current + 1}: the bee's move ${current + 1} must land on an open square. Outlined: the square one perfect route enters on this move.`
+            : "Click a square to start the bee there. The dance gets one flash per square to the hive."}
         </p>
       </div>
     </div>
