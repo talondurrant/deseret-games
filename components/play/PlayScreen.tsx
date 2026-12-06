@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, HelpCircle, MoreHorizontal } from "lucide-react";
 import { PageLayout } from "@/components/chrome/AppShell";
@@ -11,6 +11,7 @@ import { addDays, formatShortDate, type PuzzleDate } from "@/lib/games/date";
 import { MODULES, type GameConfig } from "@/lib/games/registry";
 import { BOARDS } from "@/games/boards";
 import ResultsCard from "./ResultsCard";
+import Finale from "./Finale";
 
 /**
  * `1a` play and `1b` desktop play. One tree for both widths: the mobile nav bar
@@ -21,7 +22,9 @@ import ResultsCard from "./ResultsCard";
  * handling, so mounting it twice (once per breakpoint) would double every key.
  *
  * Results replace play in place, on the same URL, which is what the mock's
- * hub → play → results flow describes.
+ * hub → play → results flow describes. A puzzle solved here first gets its
+ * finale over the finished board; one already solved when the page opened goes
+ * straight to results.
  */
 export default function PlayScreen({
   config,
@@ -35,13 +38,31 @@ export default function PlayScreen({
   isToday: boolean;
 }) {
   const status = usePlay<unknown, unknown, string>((s) => s.status);
-  const reset = usePlay<unknown, unknown, () => void>((s) => s.reset);
-  const { puzzle } = usePlayRuntime();
+  const resetStore = usePlay<unknown, unknown, () => void>((s) => s.reset);
+  const board = usePlay<unknown, unknown, unknown>((s) => s.board);
+  const moveCount = usePlay<unknown, unknown, number>((s) => s.moves.length);
+  const { puzzle, rules } = usePlayRuntime();
   const { done, total } = usePlayProgress();
   const elapsedMs = useElapsedMs();
   const { openHelp } = useHelp();
 
-  if (status === "won" || status === "lost") {
+  // GameRuntime mounts this only once the saved session has loaded, so the
+  // first status is the stored one: already finished means no finale.
+  const finished = status === "won" || status === "lost";
+  const [celebrated, setCelebrated] = useState(finished);
+  const reset = () => {
+    setCelebrated(false);
+    resetStore();
+  };
+  const summary = useMemo(
+    () =>
+      status === "won"
+        ? (rules.summary?.(board, puzzle, { won: true, elapsedMs, moveCount }) ?? {})
+        : {},
+    [rules, board, puzzle, status, elapsedMs, moveCount],
+  );
+
+  if (finished && (celebrated || status === "lost")) {
     return (
       <PageLayout>
         <ResultsCard
@@ -103,8 +124,19 @@ export default function PlayScreen({
           </span>
         </div>
 
-        <div className="lg:pt-7">
+        <div className="relative lg:pt-7">
           <Board config={config} puzzle={puzzle} />
+          {finished && !celebrated && (
+            <Finale
+              config={config}
+              headline="Well played"
+              detail={[
+                formatClock(elapsedMs),
+                ...(summary.stats ?? []).slice(0, 2).map(({ label, value }) => `${label} ${value}`),
+              ].join("  ·  ")}
+              onContinue={() => setCelebrated(true)}
+            />
+          )}
         </div>
 
         <p

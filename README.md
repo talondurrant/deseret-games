@@ -80,7 +80,7 @@ dropped and they start the new version fresh.
 | `/` | `1a` hub / `2c` desktop hub | Two compositions over one model, swapped at 1024px |
 | `/games/[game]` | `1a` play / `1b` desktop play | Today's puzzle; stable shareable URL |
 | `/games/[game]/[date]` | same | Canonical dated URL; future dates 404 |
-| — | `1a` results | Replaces play in place on completion, same URL |
+| — | `1a` results | Replaces play in place on completion, same URL. A puzzle solved in this visit first plays its finale over the finished board (`Finale.tsx`); results carry links back to the hub and deseret.com |
 | `/archive` | `2a` archive | Calendar scoped to one game by the filter chips |
 | `/stats` | — | Public leaderboards: today's totals, today's fastest per game, longest streaks, most solved this month |
 | `/you` | `2a` stats | Profile, the reader's own stats (KPIs, solve-time chart, by-game list), settings. Reached from the profile button |

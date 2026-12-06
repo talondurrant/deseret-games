@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ArrowUpRight, ChevronLeft } from "lucide-react";
+import { SITE_URL } from "@/lib/site";
 import AdSlot from "@/components/ui/AdSlot";
 import DailyReminder from "@/components/ui/DailyReminder";
 import { GameMark } from "@/components/ui/GameArt";
@@ -75,6 +77,20 @@ export default function ResultsCard({
 
   return (
     <div className="mx-auto w-full pb-2 lg:max-w-[600px]">
+      {/* Results replace play, mobile nav and all — so the way out lives here. */}
+      <nav
+        className="hair-b flex items-center justify-between"
+        style={{ padding: "12px 16px", fontFamily: "var(--font-ui)", fontWeight: 600, fontSize: 13 }}
+      >
+        <Link href="/" className="flex items-center gap-1 text-ink hover:text-true hover:underline">
+          <ChevronLeft size={18} strokeWidth={1.8} />
+          All puzzles
+        </Link>
+        <a href={SITE_URL} className="flex items-center gap-1 text-ink hover:text-true hover:underline">
+          Deseret News
+          <ArrowUpRight size={15} strokeWidth={1.8} />
+        </a>
+      </nav>
       <div className="hair-b text-center" style={{ padding: "26px 20px 24px" }}>
         <GameMark gameId={config.id} size={56} className="mx-auto mb-3" />
         <div
@@ -127,6 +143,10 @@ export default function ResultsCard({
             </Link>
           )}
         </div>
+
+        <Link href="/" className="btn btn-outline mt-2.5 w-full" style={{ height: 48 }}>
+          Back to all puzzles
+        </Link>
 
         {/*
           Not in the mock, but the hub offers "Replay" on a solved puzzle and
