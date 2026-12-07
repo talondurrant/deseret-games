@@ -3,6 +3,7 @@ import Masthead from "./Masthead";
 import TabBar from "./TabBar";
 import SiteFooter from "./SiteFooter";
 import Rail from "./Rail";
+import AdSlot from "@/components/ui/AdSlot";
 import type { PuzzleDate } from "@/lib/games/date";
 
 /**
@@ -33,10 +34,32 @@ export default function AppShell({
         showMobile={mobileMasthead}
         helpGameId={helpGameId}
       />
+      <TopAd mobile={mobileMasthead} />
       <main className="flex-1">{children}</main>
       {showTabBar && <TabBar />}
       <SiteFooter />
     </div>
+  );
+}
+
+/**
+ * The leaderboard strip under the masthead, on every page. A long, thin unit:
+ * 970 × 90 across the desktop grid, a 320 × 50 banner on mobile. The mobile
+ * one follows the mobile masthead, so the play view — which swaps the masthead
+ * for its own nav bar — keeps the board right under that bar.
+ */
+function TopAd({ mobile }: { mobile: boolean }) {
+  return (
+    <>
+      <div className="mx-auto hidden w-full max-w-[1280px] px-7 pt-5 lg:block">
+        <AdSlot width={970} height={90} note="leaderboard" fullWidth />
+      </div>
+      {mobile && (
+        <div className="mx-auto w-full max-w-[520px] px-5 pt-3 lg:hidden">
+          <AdSlot width={320} height={50} note="mobile banner" fullWidth />
+        </div>
+      )}
+    </>
   );
 }
 

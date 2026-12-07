@@ -60,14 +60,14 @@ export default function StreakPrompt({
         src="/brand/beehive-black.png"
         alt=""
         aria-hidden
-        width={wide ? 220 : 150}
-        height={wide ? 220 : 150}
+        width={wide ? 120 : 84}
+        height={wide ? 120 : 84}
         className="pointer-events-none absolute"
         style={{
           opacity: 0.08,
-          right: wide ? -20 : -24,
-          bottom: wide ? -50 : -40,
-          width: wide ? 220 : 150,
+          top: wide ? 20 : 14,
+          right: wide ? 24 : 14,
+          width: wide ? 120 : 84,
           height: "auto",
         }}
       />

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import SectionHead from "@/components/ui/SectionHead";
-import AdSlot from "@/components/ui/AdSlot";
 import DailyReminder from "@/components/ui/DailyReminder";
 import SubscribePrompt from "@/components/ui/SubscribePrompt";
 import { GameMark } from "@/components/ui/GameArt";
@@ -95,11 +94,6 @@ export default function HubMobile({
           <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
         </div>
       )}
-
-      {/* In-feed ad, between decisions — never mid-solve. */}
-      <div style={{ padding: "26px 20px 0" }}>
-        <AdSlot width={300} height={250} note="in-feed" fullWidth />
-      </div>
 
       <div style={{ padding: "26px 20px 0" }}>
         <DailyReminder />

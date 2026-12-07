@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import SectionHead from "@/components/ui/SectionHead";
-import AdSlot from "@/components/ui/AdSlot";
 import DailyReminder from "@/components/ui/DailyReminder";
 import { GameCover } from "@/components/ui/GameArt";
 import { SolvedBadge, TodayProgress } from "@/components/ui/Solved";
@@ -102,10 +101,6 @@ export default function HubDesktop({
           <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} wide />
         </div>
       )}
-
-      <div className="mt-8">
-        <AdSlot width={728} height={90} note="between hub sections" fullWidth />
-      </div>
 
       <div className="mt-8">
         <DailyReminder wide />
