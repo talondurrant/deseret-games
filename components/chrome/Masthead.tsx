@@ -132,20 +132,22 @@ export default function Masthead({
                   {link.label}
                 </Link>
               ))}
-              <AccountLink />
-              <a
-                href={SUBSCRIBE_URL}
-                className="btn btn-primary"
-                style={{
-                  height: 38,
-                  padding: "0 18px",
-                  fontSize: 12,
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                }}
-              >
-                Subscribe
-              </a>
+              <div className="flex items-center gap-2.5">
+                <AccountLink />
+                <a
+                  href={SUBSCRIBE_URL}
+                  className="btn btn-primary"
+                  style={{
+                    height: 38,
+                    padding: "0 18px",
+                    fontSize: 12,
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Subscribe
+                </a>
+              </div>
             </nav>
           </div>
         </div>
@@ -180,7 +182,7 @@ function AccountBadge() {
   );
 }
 
-/** Desktop: "Sign in" for guests; initials linking to You once signed in. */
+/** Desktop: a "Sign in" button for guests; initials linking to You once signed in. */
 function AccountLink() {
   const pathname = usePathname();
   const { reader, pending } = useReader();
@@ -210,15 +212,13 @@ function AccountLink() {
   return (
     <Link
       href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"}
+      className="btn btn-outline"
       style={{
-        fontFamily: "var(--font-ui)",
-        fontWeight: 600,
+        height: 38,
+        padding: "0 18px",
         fontSize: 12,
-        letterSpacing: "0.08em",
+        letterSpacing: "0.06em",
         textTransform: "uppercase",
-        color: "var(--color-ink)",
-        paddingBottom: 3,
-        borderBottom: "2px solid transparent",
       }}
     >
       Sign in
