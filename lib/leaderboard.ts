@@ -33,24 +33,32 @@ export interface Board {
   scores: number[];
 }
 
-export interface GameToday {
+/** One game's boards: today's fastest, its own streaks, and this month's solves. */
+export interface GameBoards {
   gameId: string;
   players: number;
   solved: number;
   averageMs: number | null;
   fastest: Board;
+  /** Consecutive days this game was solved. */
+  streaks: Board;
+  /** This game solved, this month. */
+  mostSolved: Board;
 }
 
+/** Deseret Games as a whole, every game combined. */
 export interface Leaderboard {
   readersToday: number;
   solvedToday: number;
   playedToday: number;
-  games: GameToday[];
+  /** Consecutive days with every game solved. */
   streaks: Board;
-  mostSolved: Board;
+  games: GameBoards[];
 }
 
+/** Rows on the headline boards; a game's streak and volume boards show fewer. */
 const TOP = 10;
+const TOP_SHORT = 5;
 /** How far back streaks look. A run longer than this is capped at it. */
 const WINDOW_DAYS = 400;
 
@@ -69,28 +77,16 @@ export async function leaderboard(today: PuzzleDate, readerId: string | null): P
   );
   const names = new Map(rows.map((r) => [r.userId, r.name]));
   const todays = rows.filter((r) => r.date === today);
+  const monthStart = startOfMonth(today);
+  const fastestFirst = (a: number, b: number) => a - b;
+  const mostFirst = (a: number, b: number) => b - a;
+  const board = (
+    entries: Array<{ userId: string; value: number }>,
+    order: (a: number, b: number) => number,
+    limit: number,
+  ) => rank(entries, order, names, readerId, limit);
 
-  const games = gameList().map(({ id }) => {
-    const played = todays.filter((r) => r.gameId === id);
-    const wins = played.filter((r) => r.won);
-    return {
-      gameId: id,
-      players: played.length,
-      solved: wins.length,
-      averageMs: wins.length
-        ? Math.round(wins.reduce((sum, r) => sum + r.elapsedMs, 0) / wins.length)
-        : null,
-      // Fastest first.
-      fastest: rank(
-        wins.map((r) => ({ userId: r.userId, value: r.elapsedMs })),
-        (a, b) => a - b,
-        names,
-        readerId,
-      ),
-    };
-  });
-
-  // Section-wide streaks: consecutive days with every game solved.
+  // Every reader's wins, as the same histories the client computes streaks from.
   const byUser = new Map<string, Histories>();
   for (const r of rows) {
     if (!r.won) continue;
@@ -98,30 +94,52 @@ export async function leaderboard(today: PuzzleDate, readerId: string | null): P
     byUser.set(r.userId, histories);
     (histories[r.gameId] ??= {})[r.date] = { won: true, elapsedMs: r.elapsedMs, moveCount: 0 };
   }
-  const current = [...byUser].map(([userId, histories]) => ({
+
+  const games = gameList().map(({ id }): GameBoards => {
+    const played = todays.filter((r) => r.gameId === id);
+    const wins = played.filter((r) => r.won);
+    const runs = [...byUser].map(([userId, histories]) => ({
+      userId,
+      value: streaks(new Set(Object.keys(histories[id] ?? {})), today).current,
+    }));
+    const monthly = count(rows.filter((r) => r.gameId === id && r.won && r.date >= monthStart));
+    return {
+      gameId: id,
+      players: played.length,
+      solved: wins.length,
+      averageMs: wins.length
+        ? Math.round(wins.reduce((sum, r) => sum + r.elapsedMs, 0) / wins.length)
+        : null,
+      fastest: board(
+        wins.map((r) => ({ userId: r.userId, value: r.elapsedMs })),
+        fastestFirst,
+        TOP,
+      ),
+      streaks: board(runs.filter((r) => r.value > 0), mostFirst, TOP_SHORT),
+      mostSolved: board(monthly, mostFirst, TOP_SHORT),
+    };
+  });
+
+  // Section-wide streaks: consecutive days with every game solved.
+  const runs = [...byUser].map(([userId, histories]) => ({
     userId,
     value: streaks(sweptDays(histories, gamesOn), today).current,
   }));
-
-  const monthStart = startOfMonth(today);
-  const monthly = new Map<string, number>();
-  for (const r of rows) {
-    if (r.won && r.date >= monthStart) monthly.set(r.userId, (monthly.get(r.userId) ?? 0) + 1);
-  }
 
   return {
     readersToday: new Set(todays.map((r) => r.userId)).size,
     playedToday: todays.length,
     solvedToday: todays.filter((r) => r.won).length,
+    streaks: board(runs.filter((r) => r.value > 0), mostFirst, TOP),
     games,
-    streaks: rank(current.filter((c) => c.value > 0), (a, b) => b - a, names, readerId),
-    mostSolved: rank(
-      [...monthly].map(([userId, value]) => ({ userId, value })),
-      (a, b) => b - a,
-      names,
-      readerId,
-    ),
   };
+}
+
+/** Rows per reader, as board entries. */
+function count(rows: Row[]): Array<{ userId: string; value: number }> {
+  const totals = new Map<string, number>();
+  for (const r of rows) totals.set(r.userId, (totals.get(r.userId) ?? 0) + 1);
+  return [...totals].map(([userId, value]) => ({ userId, value }));
 }
 
 /** Competition ranking: ties share a rank, and the next rank skips. */
@@ -130,6 +148,7 @@ function rank(
   order: (a: number, b: number) => number,
   names: Map<string, string>,
   readerId: string | null,
+  limit: number,
 ): Board {
   const sorted = [...entries].sort(
     (a, b) => order(a.value, b.value) || (names.get(a.userId) ?? "").localeCompare(names.get(b.userId) ?? ""),
@@ -147,7 +166,7 @@ function rank(
   });
 
   const strip = ({ rank, name, value, you }: BoardRow): BoardRow => ({ rank, name, value, you });
-  const top = ranked.slice(0, TOP);
+  const top = ranked.slice(0, limit);
   const mine = ranked.find((r) => r.you);
   return {
     top: top.map(strip),

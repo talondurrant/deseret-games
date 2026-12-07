@@ -1,22 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import SectionHead from "@/components/ui/SectionHead";
 import AdSlot from "@/components/ui/AdSlot";
-import Bullet from "@/components/ui/Bullet";
 import SubscribePrompt from "@/components/ui/SubscribePrompt";
+import { GameMark } from "@/components/ui/GameArt";
 import { PageLayout } from "@/components/chrome/AppShell";
-import { GAMES, gameList } from "@/lib/games/registry";
+import { GAMES, gameList, gamesOn } from "@/lib/games/registry";
 import { formatShortClock } from "@/lib/games/format";
 import { formatShortDate, startOfMonth, type PuzzleDate } from "@/lib/games/date";
+import { streaks } from "@/lib/games/stats";
 import { useAggregateStats, useAllHistories } from "@/lib/games/record";
-import type { Board, Leaderboard } from "@/lib/leaderboard";
+import type { Board, GameBoards, Leaderboard } from "@/lib/leaderboard";
 
 /**
- * The public stats page: how the section is doing today, and who's on top —
- * today's fastest per game, the longest running streaks, and the most solved
- * this month. The reader's own record is on /you.
+ * The public stats page. The section's day and the all-games streak board
+ * lead; below them each game gets three boards of its own — today's fastest,
+ * its streaks, this month's solves — behind a row of tabs.
+ * The reader's own record is on /you.
  *
  * Guests never reach the boards — their results live only in this browser —
  * so for them the page shows where those results *would* rank, marked as not
@@ -32,15 +34,12 @@ export default function StatsScreen({
   board: Leaderboard;
   signedIn: boolean;
 }) {
-  const games = gameList();
-  const [gameId, setGameId] = useState(games[0].id);
-  const game = board.games.find((g) => g.gameId === gameId)!;
   const month = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long" }).format(
     new Date(`${today}T12:00:00Z`),
   );
   const topStreak = board.streaks.top[0]?.value ?? 0;
   const guest = useGuestRecord(today, signedIn);
-  const guestFastest = guest?.fastest[gameId] ?? null;
+  const gameCount = gamesOn(today).length;
 
   return (
     <PageLayout>
@@ -48,120 +47,32 @@ export default function StatsScreen({
         <SectionHead title="Stats" meta={formatShortDate(today)} />
       </div>
 
-      {/* Section totals */}
+      {/* Deseret Games overall: every game combined */}
       <div className="hairgrid mt-4 grid-cols-2 lg:grid-cols-4">
-        {[
-          [String(board.readersToday), "Readers today"],
-          [String(board.solvedToday), "Puzzles solved"],
-          [
-            board.playedToday ? `${Math.round((board.solvedToday / board.playedToday) * 100)}%` : "—",
-            "Solve rate",
-          ],
-          [topStreak ? String(topStreak) : "—", "Longest streak"],
-        ].map(([value, label]) => (
-          <div key={label} className="text-center" style={{ padding: "14px 4px 16px" }}>
-            <div className="display" style={{ fontSize: 30, lineHeight: 1 }}>
-              {value}
-            </div>
-            <div className="kpi-label">{label}</div>
-          </div>
-        ))}
+        <Kpi value={String(board.readersToday)} label="Readers today" />
+        <Kpi value={String(board.solvedToday)} label="Puzzles solved" />
+        <Kpi value={percent(board.solvedToday, board.playedToday)} label="Solve rate" />
+        <Kpi value={topStreak ? String(topStreak) : "—"} label="Longest streak" />
+      </div>
+
+      <div className="mt-7 px-5 lg:px-0">
+        <BoardSection title="Longest streaks" meta={`All ${gameCount} games, every day`}>
+          <BoardList
+            board={board.streaks}
+            format={days}
+            guest={guest?.streak ? { value: guest.streak, lowerIsBetter: false } : null}
+            empty="No streaks running yet."
+          />
+        </BoardSection>
       </div>
 
       {!signedIn && (
-        <div className="mt-6 px-5 lg:px-0">
+        <div className="mt-7 px-5 lg:px-0">
           <GuestPrompt streak={guest?.streak ?? 0} played={guest?.played ?? 0} />
         </div>
       )}
 
-      {/* Today's fastest, one game at a time */}
-      <section className="mt-7 px-5 lg:px-0">
-        <div className="rule-strong-t flex items-baseline justify-between gap-4 pt-3">
-          <span className="strap">Today&rsquo;s fastest</span>
-          <span style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, color: "var(--color-ink-2)" }}>
-            {game.players === 0 ? (
-              "No one yet"
-            ) : (
-              <>
-                {game.players} played
-                {game.averageMs !== null && (
-                  <>
-                    <Bullet />
-                    avg {formatShortClock(game.averageMs)}
-                  </>
-                )}
-              </>
-            )}
-          </span>
-        </div>
-
-        {games.length > 1 && (
-          <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-            {games.map((g) => {
-              const active = g.id === gameId;
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => setGameId(g.id)}
-                  aria-pressed={active}
-                  className="btn shrink-0"
-                  style={{
-                    height: 34,
-                    padding: "0 14px",
-                    fontSize: 11.5,
-                    background: active ? "var(--color-ink)" : "var(--color-paper)",
-                    color: active ? "var(--color-paper)" : "var(--color-ink)",
-                    border: active ? "1px solid var(--color-ink)" : "1px solid rgba(0,0,0,.2)",
-                  }}
-                >
-                  {g.shortTitle}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        <BoardList
-          board={game.fastest}
-          format={formatShortClock}
-          guest={guestFastest !== null ? { value: guestFastest, lowerIsBetter: true } : null}
-          empty={
-            <>
-              No one has solved today&rsquo;s {GAMES[gameId].shortTitle} yet.{" "}
-              <Link href={`/games/${gameId}`} className="underline">
-                Be the first
-              </Link>
-            </>
-          }
-        />
-      </section>
-
-      {/* Streaks and volume, side by side on desktop */}
-      <div className="mt-7 grid gap-7 px-5 lg:grid-cols-2 lg:px-0">
-        <section>
-          <div className="rule-strong-t pt-3">
-            <span className="strap">Longest streaks</span>
-          </div>
-          <BoardList
-            board={board.streaks}
-            format={(n) => `${n} ${n === 1 ? "day" : "days"}`}
-            guest={guest?.streak ? { value: guest.streak, lowerIsBetter: false } : null}
-            empty="No streaks running yet."
-          />
-        </section>
-        <section>
-          <div className="rule-strong-t pt-3">
-            <span className="strap">Most solved in {month}</span>
-          </div>
-          <BoardList
-            board={board.mostSolved}
-            format={(n) => `${n} ${n === 1 ? "puzzle" : "puzzles"}`}
-            guest={guest?.monthSolved ? { value: guest.monthSolved, lowerIsBetter: false } : null}
-            empty={`Nothing solved in ${month} yet.`}
-          />
-        </section>
-      </div>
+      <ByGame games={board.games} month={month} guest={guest} />
 
       {/* Mobile has no rail: the subscribe ask and the ad close the column. */}
       <div className="mt-7 flex flex-col gap-7 px-5 lg:hidden">
@@ -169,6 +80,176 @@ export default function StatsScreen({
         <AdSlot width={300} height={250} note="below the boards" fullWidth />
       </div>
     </PageLayout>
+  );
+}
+
+const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+const puzzles = (n: number) => `${n} ${n === 1 ? "puzzle" : "puzzles"}`;
+const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
+
+function Kpi({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="text-center" style={{ padding: "14px 4px 16px" }}>
+      <div className="display" style={{ fontSize: 30, lineHeight: 1 }}>
+        {value}
+      </div>
+      <div className="kpi-label">{label}</div>
+    </div>
+  );
+}
+
+function BoardSection({
+  title,
+  meta,
+  children,
+}: {
+  title: string;
+  meta?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section>
+      <div className="rule-strong-t flex items-baseline justify-between gap-4 pt-3">
+        <span className="strap">{title}</span>
+        {meta && (
+          <span style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, color: "var(--color-ink-2)" }}>
+            {meta}
+          </span>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Each game's boards behind a row of tabs: the game's mark over its name, so
+ * the row reads as a switch between games rather than a set of filters.
+ */
+function ByGame({
+  games,
+  month,
+  guest,
+}: {
+  games: GameBoards[];
+  month: string;
+  guest: GuestRecord | null;
+}) {
+  const order = gameList();
+  const [gameId, setGameId] = useState(order[0].id);
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const game = games.find((g) => g.gameId === gameId)!;
+  const config = GAMES[gameId];
+  const fastest = guest?.fastest[gameId] ?? null;
+  const streak = guest?.streaks[gameId] ?? 0;
+  const solved = guest?.monthByGame[gameId] ?? 0;
+
+  // Arrow keys move along the tabs, as in any tab list.
+  const onKeyDown = (e: React.KeyboardEvent, index: number) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (index + step + order.length) % order.length;
+    setGameId(order[next].id);
+    tabs.current[next]?.focus();
+  };
+
+  return (
+    <section className="rule-strong-t mx-5 mt-10 pt-4 lg:mx-0">
+
+      <div
+        role="tablist"
+        aria-label="Game"
+        className="grid overflow-x-auto"
+        style={{
+          gridTemplateColumns: `repeat(${order.length}, minmax(76px, 1fr))`,
+          borderBottom: "1px solid var(--hair-22)",
+        }}
+      >
+        {order.map((g, i) => {
+          const active = g.id === gameId;
+          return (
+            <button
+              key={g.id}
+              ref={(el) => {
+                tabs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`stats-tab-${g.id}`}
+              aria-selected={active}
+              aria-controls="stats-game-panel"
+              tabIndex={active ? 0 : -1}
+              onClick={() => setGameId(g.id)}
+              onKeyDown={(e) => onKeyDown(e, i)}
+              className="group flex flex-col items-center gap-1.5"
+              style={{
+                padding: "10px 4px 9px",
+                marginBottom: -1,
+                cursor: "pointer",
+                background: active ? "var(--color-tint)" : "transparent",
+                borderBottom: `3px solid ${active ? "var(--color-ink)" : "transparent"}`,
+              }}
+            >
+              <GameMark
+                gameId={g.id}
+                size={36}
+                className={active ? "" : "opacity-50 transition-opacity group-hover:opacity-100"}
+              />
+              <span
+                style={{
+                  fontFamily: "var(--font-ui)",
+                  fontSize: 12.5,
+                  fontWeight: active ? 700 : 500,
+                  color: active ? "var(--color-true)" : "var(--color-ink-2)",
+                }}
+              >
+                {g.shortTitle}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div role="tabpanel" id="stats-game-panel" aria-labelledby={`stats-tab-${gameId}`}>
+        <div className="mt-6">
+          <BoardSection title={`Today’s fastest ${config.shortTitle}`}>
+            <BoardList
+              board={game.fastest}
+              format={formatShortClock}
+              guest={fastest !== null ? { value: fastest, lowerIsBetter: true } : null}
+              empty={
+                <>
+                  No one has solved today&rsquo;s {config.shortTitle} yet.{" "}
+                  <Link href={`/games/${gameId}`} className="underline">
+                    Be the first
+                  </Link>
+                </>
+              }
+            />
+          </BoardSection>
+        </div>
+
+        <div className="mt-7 grid gap-7 lg:grid-cols-2">
+          <BoardSection title={`Longest ${config.shortTitle} streaks`}>
+            <BoardList
+              board={game.streaks}
+              format={days}
+              guest={streak ? { value: streak, lowerIsBetter: false } : null}
+              empty={`No ${config.shortTitle} streaks running yet.`}
+            />
+          </BoardSection>
+          <BoardSection title={`Most solved in ${month}`}>
+            <BoardList
+              board={game.mostSolved}
+              format={puzzles}
+              guest={solved ? { value: solved, lowerIsBetter: false } : null}
+              empty={`No ${config.shortTitle} solved in ${month} yet.`}
+            />
+          </BoardSection>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -314,29 +395,48 @@ function Row({
   );
 }
 
+interface GuestRecord {
+  /** Today's solve time per game. */
+  fastest: Record<string, number>;
+  /** All-games streak. */
+  streak: number;
+  streaks: Record<string, number>;
+  monthByGame: Record<string, number>;
+  played: number;
+}
+
 /**
- * What a guest's local record would put on the boards: today's solve time per
- * game, their running streak, and this month's solves. Null for a signed-in
- * reader, whose results are on the boards for real.
+ * What a guest's local record would put on the boards, overall and per game.
+ * Null for a signed-in reader, whose results are on the boards for real.
  */
-function useGuestRecord(today: PuzzleDate, signedIn: boolean) {
+function useGuestRecord(today: PuzzleDate, signedIn: boolean): GuestRecord | null {
   const histories = useAllHistories();
   const { currentStreak } = useAggregateStats(today);
 
   return useMemo(() => {
     if (signedIn) return null;
     const monthStart = startOfMonth(today);
-    const fastest: Record<string, number> = {};
-    let monthSolved = 0;
-    let played = 0;
+    const record: GuestRecord = {
+      fastest: {},
+      streak: currentStreak,
+      streaks: {},
+      monthByGame: {},
+      played: 0,
+    };
     for (const [gameId, { history }] of Object.entries(histories)) {
-      for (const [date, record] of Object.entries(history)) {
-        played += 1;
-        if (record.won && date >= monthStart && date <= today) monthSolved += 1;
+      const wins = new Set<PuzzleDate>();
+      let month = 0;
+      for (const [date, day] of Object.entries(history)) {
+        record.played += 1;
+        if (!day.won) continue;
+        wins.add(date);
+        if (date >= monthStart && date <= today) month += 1;
       }
-      if (history[today]?.won) fastest[gameId] = history[today].elapsedMs;
+      record.monthByGame[gameId] = month;
+      record.streaks[gameId] = streaks(wins, today).current;
+      if (history[today]?.won) record.fastest[gameId] = history[today].elapsedMs;
     }
-    return { fastest, streak: currentStreak, monthSolved, played };
+    return record;
   }, [histories, currentStreak, signedIn, today]);
 }
 
