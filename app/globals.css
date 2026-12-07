@@ -276,7 +276,7 @@ body {
   animation: fade-in 180ms var(--ease) both;
 }
 
-/* Share-card tiles land one after another; the verdict stamps down. */
+/* Share-card tiles land one after another. */
 @keyframes pop-in {
   0% {
     transform: scale(0.3);
@@ -291,36 +291,17 @@ body {
   }
 }
 
-@keyframes stamp {
-  0% {
-    transform: scale(1.6) rotate(-6deg);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(0.94) rotate(-2deg);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1) rotate(-2deg);
-  }
-}
 
 .anim-pop {
   display: inline-block;
   animation: pop-in 320ms var(--ease) both;
 }
 
-.anim-stamp {
-  animation: stamp 420ms var(--ease) both;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .anim-sheet,
   .anim-fade,
   .anim-pop,
-  .anim-stamp {
-    animation: none;
-  }
   .btn {
     transition: none;
   }

@@ -67,24 +67,3 @@ export function markSeenHowTo(gameId: string): void {
   }
 }
 
-/**
- * The name a reader signs their challenges with, remembered so it's typed
- * once. Empty means unsigned, which a friend reads as "A friend".
- */
-const SHARE_NAME_KEY = "dn-games:share-name";
-
-export function getShareName(): string | null {
-  try {
-    return window.localStorage.getItem(SHARE_NAME_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setShareName(name: string): void {
-  try {
-    window.localStorage.setItem(SHARE_NAME_KEY, name);
-  } catch {
-    // Non-fatal: the name still holds for this share.
-  }
-}

@@ -302,7 +302,6 @@ export const buzzRules: GameRules<BuzzPuzzle, BuzzBoard, BuzzMove> = {
         { label: "Score", value: `${board.score}/${max}` },
         { label: "First try", value: `${firstTry}/${puzzle.problems.length}` },
       ],
-      versus: { label: "Score", value: board.score, unit: "pts" },
       // The path stays off the share text: it would give the answers away.
       caption: [puzzle.key.answer, ...puzzle.problems.map((p) => p.answer)].join(" → "),
       share: [`🐝 From ${puzzle.key.answer} · ${board.score}/${max}`, board.results.map((tried) => SHARE_TILE[tried]).join("")],

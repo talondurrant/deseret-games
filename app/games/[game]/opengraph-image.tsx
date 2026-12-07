@@ -7,7 +7,7 @@ import { GAMES } from "@/lib/games/registry";
 
 /**
  * The card a shared game link unfurls to: the game's cover art over its name
- * and rule, on the masthead's yellow rule. Covers the dated URLs too.
+ * and rule, on the masthead's yellow rule. The dated URLs reuse it.
  */
 
 export const alt = "Deseret News Games";

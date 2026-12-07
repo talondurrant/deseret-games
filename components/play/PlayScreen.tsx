@@ -14,8 +14,6 @@ import { BOARDS } from "@/games/boards";
 import ResultsCard from "./ResultsCard";
 import type { NewsStory } from "@/lib/news";
 import Finale from "./Finale";
-import ChallengeBanner from "./ChallengeBanner";
-import { challengerName, type Challenge } from "@/lib/games/challenge";
 
 /**
  * `1a` play and `1b` desktop play. One tree for both widths: the mobile nav bar
@@ -36,14 +34,12 @@ export default function PlayScreen({
   today,
   isToday,
   news,
-  challenge,
 }: {
   config: GameConfig;
   date: PuzzleDate;
   today: PuzzleDate;
   isToday: boolean;
   news: NewsStory[];
-  challenge: Challenge | null;
 }) {
   const status = usePlay<unknown, unknown, string>((s) => s.status);
   const resetStore = usePlay<unknown, unknown, () => void>((s) => s.reset);
@@ -85,7 +81,6 @@ export default function PlayScreen({
         today={today}
         isToday={isToday}
         news={news}
-        challenge={challenge}
         onReplay={reset}
       />
     );
@@ -113,7 +108,7 @@ export default function PlayScreen({
             }}
           >
             <span>{progress}</span>
-            <PaceClock elapsedMs={elapsedMs} challenge={challenge} />
+            <span>{formatClock(elapsedMs)}</span>
           </div>
         </div>
 
@@ -135,13 +130,9 @@ export default function PlayScreen({
           >
             {progress}
             <span style={{ color: "var(--color-accent)", padding: "0 6px" }}>•</span>
-            <PaceClock elapsedMs={elapsedMs} challenge={challenge} />
+            <span>{formatClock(elapsedMs)}</span>
           </span>
         </div>
-
-        {challenge && status !== "won" && status !== "lost" && (
-          <ChallengeBanner config={config} challenge={challenge} started={status === "playing"} />
-        )}
 
         <div className="relative lg:pt-7">
           <Board config={config} puzzle={puzzle} />
@@ -296,33 +287,3 @@ function MobileNav({
   );
 }
 
-/**
- * The play clock, with a friend's time beside it when the page came from their
- * challenge. Once the reader runs past it, the target goes struck through:
- * there's still the headline number to win on, but the clock is lost.
- */
-function PaceClock({
-  elapsedMs,
-  challenge,
-}: {
-  elapsedMs: number;
-  challenge: Challenge | null;
-}) {
-  if (!challenge?.won) return <span>{formatClock(elapsedMs)}</span>;
-  const behind = elapsedMs > challenge.elapsedMs;
-  return (
-    <span>
-      {formatClock(elapsedMs)}
-      <span
-        style={{
-          marginLeft: 6,
-          color: behind ? "var(--color-mute)" : "var(--color-ink)",
-          textDecoration: behind ? "line-through" : undefined,
-        }}
-        title={`${challengerName(challenge)}'s time`}
-      >
-        vs {formatClock(challenge.elapsedMs)}
-      </span>
-    </span>
-  );
-}

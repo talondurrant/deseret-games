@@ -462,7 +462,6 @@ export function hiveRules(gameId: string): GameRules<HivePuzzle, HiveBoard, Hive
           { label: "Score", value: String(board.score) },
           { label: "Moves / par", value: `${board.clicks}/${puzzle.par}` },
         ],
-        versus: { label: "Score", value: board.score, unit: "pts" },
         share: [
           `⬢ ${board.score} pts · best chain ${board.bestChain}`,
           `${board.clicks} clicks · par ${puzzle.par} · ${verdict}`,

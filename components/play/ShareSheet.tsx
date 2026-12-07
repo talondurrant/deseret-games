@@ -1,27 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Mail, MessageCircle, Send, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Copy, Link2, Mail, MessageCircle, Share, X } from "lucide-react";
 import { GameMark } from "@/components/ui/GameArt";
-import { useReader } from "@/lib/auth/client";
-import { getShareName, setShareName } from "@/lib/prefs";
 import { formatShortClock } from "@/lib/games/format";
 import { formatShortDate, type PuzzleDate } from "@/lib/games/date";
-import {
-  challengePath,
-  challengerName,
-  encodeChallenge,
-  type Challenge,
-  type Verdict,
-} from "@/lib/games/challenge";
 import type { ResultSummary } from "@/lib/games/playStore";
 import type { GameConfig } from "@/lib/games/registry";
 
 /**
- * Challenge a friend. The share is a dare with a link in it: the result card,
- * a line that asks the friend to play, and a URL that opens the same puzzle
- * with the sharer's numbers beside the clock. The card previews exactly what
- * gets sent, tiles landing one by one, so sending it feels like something.
+ * Share a result. What goes out is a spoiler-free recap — the game's emoji
+ * lines, the time and streak — and a link to that day's puzzle, which unfurls
+ * over the game's cover art. The card previews exactly what gets sent, tiles
+ * landing one by one, so sending it feels like something.
  *
  * Bottom sheet on mobile, centered modal on desktop, like the help sheet.
  */
@@ -32,8 +23,6 @@ export default function ShareSheet({
   elapsedMs,
   summary,
   streak,
-  rival,
-  verdict,
   onClose,
 }: {
   config: GameConfig;
@@ -42,17 +31,10 @@ export default function ShareSheet({
   elapsedMs: number;
   summary: ResultSummary;
   streak: number;
-  /** The challenge this reader answered, if they came from one. */
-  rival: Challenge | null;
-  verdict: Verdict | null;
   onClose(): void;
 }) {
-  const { reader } = useReader();
-  // Stored name first; else the signed-in reader's first name; else unsigned.
-  const [name, setName] = useState(
-    () => getShareName() ?? reader?.name.trim().split(/\s+/)[0] ?? "",
-  );
-  const [sent, setSent] = useState<"copied" | "shared" | null>(null);
+  const [sent, setSent] = useState<"copied" | "link" | "shared" | null>(null);
+  const reset = useRef<ReturnType<typeof setTimeout>>(undefined);
   const canNativeShare = typeof navigator !== "undefined" && "share" in navigator;
 
   useEffect(() => {
@@ -60,48 +42,43 @@ export default function ShareSheet({
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      clearTimeout(reset.current);
+    };
   }, [onClose]);
 
-  const url = useMemo(() => {
-    const token = encodeChallenge({
-      name,
-      won,
-      elapsedMs,
-      versus: summary.versus,
-      stats: summary.stats ?? [],
-    });
-    return `${window.location.origin}${challengePath(config.id, date, token)}`;
-  }, [name, won, elapsedMs, summary, config.id, date]);
-
+  // The dated puzzle, so whoever opens it later plays the same one.
+  const url = `${window.location.origin}/games/${config.id}/${date}`;
   const lines = summary.share ?? [];
-  const dare = dareLine(won, elapsedMs, rival, verdict);
-  const text = [
-    `Deseret News ${config.title} · ${formatShortDate(date)}`,
-    ...lines,
-    `⏱ ${formatShortClock(elapsedMs)}${streak > 1 ? ` · 🔥 ${streak}-day streak` : ""}`,
-    "",
-    dare,
-  ].join("\n");
+  const tally = [
+    won ? `⏱ ${formatShortClock(elapsedMs)}` : "😵 Stumped me",
+    streak > 1 ? `🔥 ${streak}-day streak` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const text = [`Deseret News ${config.title} · ${formatShortDate(date)}`, ...lines, tally].join("\n");
   const full = `${text}\n${url}`;
 
-  const remember = () => setShareName(name.trim());
+  const flash = (what: NonNullable<typeof sent>) => {
+    setSent(what);
+    clearTimeout(reset.current);
+    reset.current = setTimeout(() => setSent(null), 2200);
+  };
 
-  const copy = async () => {
-    remember();
+  const copy = async (what: "copied" | "link") => {
     try {
-      await navigator.clipboard.writeText(full);
-      setSent("copied");
+      await navigator.clipboard.writeText(what === "link" ? url : full);
+      flash(what);
     } catch {
-      // Clipboard blocked: leave it; the reader can still use the other buttons.
+      // Clipboard blocked: the other buttons still work.
     }
   };
 
   const nativeShare = async () => {
-    remember();
     try {
-      await navigator.share({ title: `${config.title}: ${dare}`, text, url });
-      setSent("shared");
+      await navigator.share({ title: `${config.title} · ${formatShortDate(date)}`, text, url });
+      flash("shared");
     } catch {
       // Dismissed.
     }
@@ -122,13 +99,13 @@ export default function ShareSheet({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Challenge a friend"
+        aria-label="Share your result"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="eyebrow">{rival ? "Send it back" : "Challenge a friend"}</div>
+            <div className="eyebrow">Share your result</div>
             <h2 className="display dot" style={{ marginTop: 6, fontSize: 26, lineHeight: 1.05 }}>
-              {rival && verdict?.outcome === "win" ? "Rub it in" : "Think they can do better?"}
+              {won ? "Show it off" : "Misery loves company"}
             </h2>
           </div>
           <button
@@ -141,7 +118,7 @@ export default function ShareSheet({
           </button>
         </div>
 
-        {/* What they'll get. */}
+        {/* Exactly what gets sent. */}
         <div
           className="mt-4"
           style={{ border: "2px solid var(--color-ink)", boxShadow: "4px 4px 0 var(--color-accent)" }}
@@ -162,122 +139,80 @@ export default function ShareSheet({
                   color: "var(--color-ink-2)",
                 }}
               >
-                {formatShortDate(date)} · {name.trim() || "A friend"}
+                Deseret News · {formatShortDate(date)}
               </div>
             </div>
             <div className="display" style={{ fontSize: 22 }}>
-              {formatShortClock(elapsedMs)}
+              {won ? formatShortClock(elapsedMs) : "—"}
             </div>
           </div>
           <div style={{ padding: "14px 14px 12px" }}>
-            <ShareLines lines={lines} />
-            <p className="display" style={{ marginTop: 10, fontSize: 17, lineHeight: 1.25 }}>
-              {dare}
-            </p>
+            <ShareLines lines={[...lines, tally]} />
             <div
-              className="truncate"
-              style={{
-                marginTop: 6,
-                fontFamily: "var(--font-ui)",
-                fontSize: 11,
-                color: "var(--color-mute)",
-              }}
+              className="mt-3 flex items-center gap-1.5 truncate"
+              style={{ fontFamily: "var(--font-ui)", fontSize: 11, color: "var(--color-mute)" }}
             >
+              <Link2 size={12} aria-hidden className="shrink-0" />
               {url.replace(/^https?:\/\//, "")}
             </div>
           </div>
         </div>
 
-        <label className="mt-4 block">
-          <span
-            style={{
-              fontFamily: "var(--font-ui)",
-              fontWeight: 600,
-              fontSize: 10,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: "var(--color-ink-2)",
-            }}
-          >
-            Sign it as
-          </span>
-          <input
-            className="input mt-1.5 w-full"
-            value={name}
-            maxLength={24}
-            placeholder="A friend"
-            onChange={(e) => setName(e.target.value)}
-            onBlur={remember}
-          />
-        </label>
-
         {canNativeShare ? (
           <button
             type="button"
             onClick={nativeShare}
-            className="btn btn-primary mt-4 w-full gap-2"
+            className="btn btn-primary mt-5 w-full gap-2"
             style={{ height: 48 }}
           >
-            {sent === "shared" ? <Check size={18} /> : <Send size={17} />}
-            {sent === "shared" ? "Challenge sent" : "Send challenge"}
+            {sent === "shared" ? <Check size={18} /> : <Share size={17} />}
+            {sent === "shared" ? "Shared" : "Share"}
           </button>
         ) : (
           <button
             type="button"
-            onClick={copy}
-            className="btn btn-primary mt-4 w-full gap-2"
+            onClick={() => copy("copied")}
+            className="btn btn-primary mt-5 w-full gap-2"
             style={{ height: 48 }}
           >
             {sent === "copied" ? <Check size={18} /> : <Copy size={17} />}
-            {sent === "copied" ? "Copied. Paste it to a friend" : "Copy challenge"}
+            {sent === "copied" ? "Copied. Paste it anywhere" : "Copy result"}
           </button>
         )}
 
         <div className="mt-2.5 grid grid-cols-3 gap-2.5">
-          <a href={`sms:?&body=${encoded}`} onClick={remember} className="btn btn-outline gap-1.5" style={{ height: 44 }}>
+          <a href={`sms:?&body=${encoded}`} className="btn btn-outline gap-1.5" style={{ height: 44 }}>
             <MessageCircle size={16} /> Text
           </a>
           <a
-            href={`mailto:?subject=${encodeURIComponent(`${config.title}: ${dare}`)}&body=${encoded}`}
-            onClick={remember}
+            href={`mailto:?subject=${encodeURIComponent(`My ${config.title} · ${formatShortDate(date)}`)}&body=${encoded}`}
             className="btn btn-outline gap-1.5"
             style={{ height: 44 }}
           >
             <Mail size={16} /> Email
           </a>
-          <button type="button" onClick={copy} className="btn btn-outline gap-1.5" style={{ height: 44 }}>
-            {sent === "copied" ? <Check size={16} /> : <Copy size={16} />}
-            {sent === "copied" ? "Copied" : "Copy"}
-          </button>
+          {canNativeShare ? (
+            <button type="button" onClick={() => copy("copied")} className="btn btn-outline gap-1.5" style={{ height: 44 }}>
+              {sent === "copied" ? <Check size={16} /> : <Copy size={16} />}
+              {sent === "copied" ? "Copied" : "Copy"}
+            </button>
+          ) : (
+            <button type="button" onClick={() => copy("link")} className="btn btn-outline gap-1.5" style={{ height: 44 }}>
+              {sent === "link" ? <Check size={16} /> : <Link2 size={16} />}
+              {sent === "link" ? "Copied" : "Link"}
+            </button>
+          )}
         </div>
 
-        {sent && (
-          <p
-            className="anim-fade mt-3 text-center"
-            style={{ fontFamily: "var(--font-text)", fontSize: 13, color: "var(--color-ink-2)" }}
-          >
-            Their link opens this exact puzzle with your time to beat.
-          </p>
-        )}
+        <p
+          className="mt-3 text-center"
+          style={{ fontFamily: "var(--font-text)", fontSize: 13, color: "var(--color-ink-2)" }}
+        >
+          No spoilers: the link opens this puzzle fresh.
+        </p>
       </div>
     </div>
   );
-}
-
-/** The ask at the bottom of the share: what the friend is being dared to do. */
-function dareLine(
-  won: boolean,
-  elapsedMs: number,
-  rival: Challenge | null,
-  verdict: Verdict | null,
-): string {
-  if (rival && verdict) {
-    const them = challengerName(rival);
-    if (verdict.outcome === "win") return `Beat ${them}${verdict.margin ? ` ${verdict.margin}` : ""}. Who's next? 👇`;
-    if (verdict.outcome === "lose") return `${them} got me this time. Can you beat us both? 👇`;
-    return `Dead heat with ${them}. Break the tie? 👇`;
-  }
-  return won ? `Can you beat ${formatShortClock(elapsedMs)}? 👇` : "This one beat me. Can you crack it? 👇";
 }
 
 /**

@@ -5,21 +5,17 @@ import { currentPuzzleDate, isPuzzleDate, msUntilNextDrop } from "@/lib/games/da
 import { GAMES } from "@/lib/games/registry";
 import { fetchPuzzle } from "@/lib/games/puzzles";
 import { latestNews } from "@/lib/news";
-import type { Challenge } from "@/lib/games/challenge";
 
 /**
- * A dated puzzle, server side. Shared by the canonical dated URL and the
- * challenge URL a friend's share opens, which is the same page with the
- * sharer's result riding along.
+ * A dated puzzle, server side: the canonical dated URL, and today's puzzle at
+ * the undated one.
  */
 export default async function PuzzlePage({
   game,
   date,
-  challenge,
 }: {
   game: string;
   date: string;
-  challenge?: Challenge | null;
 }) {
   const config = GAMES[game];
   if (!config || !isPuzzleDate(date)) notFound();
@@ -43,7 +39,6 @@ export default async function PuzzlePage({
         news={news}
         isToday={date === today}
         msUntilNextDrop={date === today ? msUntilNextDrop() : null}
-        challenge={challenge ?? null}
       />
     </AppShell>
   );

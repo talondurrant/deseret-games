@@ -2,10 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronLeft, Swords } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, Share } from "lucide-react";
 import { SITE_URL } from "@/lib/site";
 import ShareSheet from "./ShareSheet";
-import { challengerName, judge, type Challenge, type Verdict } from "@/lib/games/challenge";
 import AdSlot from "@/components/ui/AdSlot";
 import DailyReminder from "@/components/ui/DailyReminder";
 import { GameMark } from "@/components/ui/GameArt";
@@ -16,7 +15,7 @@ import { usePlay, usePlayRuntime } from "@/lib/games/playStore";
 import { useAggregateStats } from "@/lib/games/record";
 import { useHubModel } from "@/components/hub/useHubModel";
 import { PageLayout } from "@/components/chrome/AppShell";
-import { formatClock, formatShortClock } from "@/lib/games/format";
+import { formatClock } from "@/lib/games/format";
 import type { GameConfig } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
 import type { NewsStory } from "@/lib/news";
@@ -37,7 +36,6 @@ export default function ResultsCard({
   today,
   isToday,
   news,
-  challenge,
   onReplay,
 }: {
   config: GameConfig;
@@ -45,8 +43,6 @@ export default function ResultsCard({
   today: PuzzleDate;
   isToday: boolean;
   news: NewsStory[];
-  /** The friend's result this reader was challenged with, if any. */
-  challenge: Challenge | null;
   onReplay(): void;
 }) {
   const status = usePlay<unknown, unknown, string>((s) => s.status);
@@ -76,10 +72,6 @@ export default function ResultsCard({
   const remaining = doneForToday
     ? []
     : all.filter((g) => g.config.id !== config.id && g.status !== "solved");
-
-  const verdict = challenge
-    ? judge({ won, elapsedMs, moveCount }, summary.versus, challenge)
-    : null;
 
   const afterResults = (wide: boolean) =>
     doneForToday ? (
@@ -141,13 +133,6 @@ export default function ResultsCard({
                 <Stat key={label} value={value} label={label} />
               ))}
             </div>
-            {challenge && verdict && (
-              <Versus
-                challenge={challenge}
-                verdict={verdict}
-                mine={{ won, elapsedMs, stats: extraStats }}
-              />
-            )}
             {summary.caption && (
               <p className="deck mt-4 text-center" style={{ fontSize: 15 }}>
                 {summary.caption}
@@ -161,8 +146,8 @@ export default function ResultsCard({
                 className="btn btn-primary flex-1 gap-2"
                 style={{ height: 48 }}
               >
-                <Swords size={17} strokeWidth={2} aria-hidden />
-                {challenge ? "Send it back" : "Challenge a friend"}
+                <Share size={17} strokeWidth={2} aria-hidden />
+                Share result
               </button>
               {next ? (
                 <Link
@@ -209,8 +194,6 @@ export default function ResultsCard({
               elapsedMs={elapsedMs}
               summary={summary}
               streak={stats.currentStreak}
-              rival={challenge}
-              verdict={verdict}
               onClose={() => setSharing(false)}
             />
           )}
@@ -260,109 +243,3 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-/**
- * Head to head with the friend who sent the challenge: a stamped verdict, then
- * the two results side by side, time first and the game's stats under it.
- */
-function Versus({
-  challenge,
-  verdict,
-  mine,
-}: {
-  challenge: Challenge;
-  verdict: Verdict;
-  mine: { won: boolean; elapsedMs: number; stats: Array<{ label: string; value: string }> };
-}) {
-  const them = challengerName(challenge);
-  const headline = verdictHeadline(verdict, them);
-  const rows = [
-    {
-      label: "Time",
-      mine: mine.won ? formatShortClock(mine.elapsedMs) : "—",
-      theirs: challenge.won ? formatShortClock(challenge.elapsedMs) : "—",
-    },
-    ...mine.stats.map(({ label, value }) => ({
-      label,
-      mine: value,
-      theirs: challenge.stats.find((s) => s.label === label)?.value ?? "—",
-    })),
-  ];
-  const cell = {
-    fontFamily: "var(--font-ui)",
-    fontWeight: 600,
-    fontSize: 14,
-    padding: "8px 0",
-  } as const;
-
-  return (
-    <div className="mt-6 text-left" style={{ border: "2px solid var(--color-ink)" }}>
-      <div
-        className="flex items-center justify-center bg-accent"
-        style={{ padding: "12px 14px", minHeight: 58 }}
-      >
-        <div
-          className="anim-stamp display"
-          style={{ fontSize: 22, lineHeight: 1.1, textAlign: "center", animationDelay: "250ms" }}
-        >
-          {headline}
-          {verdict.margin && (
-            <span style={{ display: "block", fontSize: 13, fontFamily: "var(--font-ui)", marginTop: 3 }}>
-              {verdict.margin}
-            </span>
-          )}
-        </div>
-      </div>
-      <table className="w-full" style={{ borderCollapse: "collapse" }}>
-        <thead>
-          <tr className="hair-b">
-            <th />
-            {["You", them].map((who, i) => (
-              <th
-                key={i}
-                style={{
-                  ...cell,
-                  fontSize: 10,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "var(--color-ink-2)",
-                  textAlign: "right",
-                  paddingRight: 14,
-                }}
-              >
-                {who}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.label} className="hair-b last:border-b-0">
-              <td
-                style={{
-                  ...cell,
-                  paddingLeft: 14,
-                  fontSize: 10,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "var(--color-ink-2)",
-                }}
-              >
-                {row.label}
-              </td>
-              <td style={{ ...cell, textAlign: "right", paddingRight: 14 }}>{row.mine}</td>
-              <td style={{ ...cell, textAlign: "right", paddingRight: 14, color: "var(--color-ink-2)" }}>
-                {row.theirs}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function verdictHeadline(verdict: Verdict, them: string): string {
-  if (verdict.outcome === "win") return `You beat ${them}!`;
-  if (verdict.outcome === "lose") return `${them} takes this one`;
-  return `Dead heat with ${them}`;
-}
