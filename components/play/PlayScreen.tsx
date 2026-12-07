@@ -166,7 +166,7 @@ export default function PlayScreen({
             color: "var(--color-mute)",
           }}
         >
-          No ads during play. The next slot appears on the results card.
+          No ads during play.
         </p>
 
         {/* Desktop: hint row */}

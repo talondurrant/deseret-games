@@ -6,11 +6,10 @@ import { ArrowUpRight, ChevronLeft, Swords } from "lucide-react";
 import { SITE_URL } from "@/lib/site";
 import ShareSheet from "./ShareSheet";
 import { challengerName, judge, type Challenge, type Verdict } from "@/lib/games/challenge";
-import AdSlot from "@/components/ui/AdSlot";
-import DailyReminder from "@/components/ui/DailyReminder";
 import { GameMark } from "@/components/ui/GameArt";
 import NewsBrief from "@/components/news/NewsBrief";
 import DoneForToday from "@/components/news/DoneForToday";
+import KeepPlaying from "@/components/news/KeepPlaying";
 import { usePlay, usePlayRuntime } from "@/lib/games/playStore";
 import { useAggregateStats } from "@/lib/games/record";
 import { useHubModel } from "@/components/hub/useHubModel";
@@ -22,12 +21,13 @@ import type { NewsStory } from "@/lib/news";
 
 /**
  * `1a` results — replaces the play view on the same URL when the puzzle is
- * finished. This is where the post-game ad slot lives: between decisions, never
- * mid-solve, and never as a full-screen takeover.
+ * finished. Just the result and what to do next — no ad or reminder in the
+ * card, so the outcome has the screen to itself.
  *
- * It brings its own `PageLayout` so that, on the last of today's set, the
- * sign-off and the news can sit under the whole page grid — full width, below
- * the rail — as they do on the hub.
+ * It brings its own `PageLayout` so that what follows the result — the sign-off
+ * on the last of today's set, else a nudge to the puzzles still waiting, with
+ * the news under either — sits under the whole page grid, full width and below
+ * the rail, as on the hub.
  */
 export default function ResultsCard({
   config,
@@ -69,10 +69,29 @@ export default function ResultsCard({
   const next = all.find((g) => g.config.id !== config.id && g.status !== "solved");
   // The last of today's set: sign off and hand the reader to the news.
   const doneForToday = isToday && allSolved;
+  // Otherwise, nudge the reader on to today's puzzles still waiting — bar this
+  // one, which a loss leaves unsolved but finished.
+  const remaining = doneForToday
+    ? []
+    : all.filter((g) => g.config.id !== config.id && g.status !== "solved");
 
   const verdict = challenge
     ? judge({ won, elapsedMs, moveCount }, summary.versus, challenge)
     : null;
+
+  const afterResults = (wide: boolean) =>
+    doneForToday ? (
+      <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} wide={wide} />
+    ) : remaining.length > 0 ? (
+      <KeepPlaying all={all} remaining={remaining} stories={news} wide={wide} />
+    ) : news.length > 0 ? (
+      <section>
+        <div className="rule-strong-t pt-3">
+          <span className="strap">Read next</span>
+        </div>
+        <NewsBrief stories={news} wide={wide} />
+      </section>
+    ) : null;
 
   return (
     <>
@@ -193,36 +212,17 @@ export default function ResultsCard({
               onClose={() => setSharing(false)}
             />
           )}
-
-          <div style={{ padding: "24px 20px 0" }}>
-            <AdSlot width={300} height={250} note="post-game" fullWidth />
-          </div>
-
-          <div style={{ padding: "26px 20px 0" }}>
-            <DailyReminder />
-          </div>
-
-          {!doneForToday && news.length > 0 && (
-            <div style={{ padding: "26px 20px 0" }}>
-              <div className="rule-strong-t pt-3">
-                <span className="strap">Read next</span>
-              </div>
-              <NewsBrief stories={news} />
-            </div>
-          )}
         </div>
       </PageLayout>
 
-      {doneForToday && (
-        <div id="news" className="scroll-mt-4">
-          <div className="mx-auto w-full max-w-[520px] px-5 pb-8 lg:hidden">
-            <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
-          </div>
-          <div className="mx-auto hidden w-full max-w-[1280px] px-7 pb-7 lg:block">
-            <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} wide />
-          </div>
+      <div id="news" className="scroll-mt-4">
+        <div className="mx-auto w-full max-w-[520px] px-5 pb-8 lg:hidden">
+          {afterResults(false)}
         </div>
-      )}
+        <div className="mx-auto hidden w-full max-w-[1280px] px-7 pb-7 lg:block">
+          {afterResults(true)}
+        </div>
+      </div>
     </>
   );
 }
