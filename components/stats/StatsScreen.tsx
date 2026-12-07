@@ -160,9 +160,9 @@ function ByGame({
       <div
         role="tablist"
         aria-label="Game"
-        className="grid overflow-x-auto"
+        className="grid"
         style={{
-          gridTemplateColumns: `repeat(${order.length}, minmax(76px, 1fr))`,
+          gridTemplateColumns: `repeat(${order.length}, minmax(0, 1fr))`,
           borderBottom: "1px solid var(--hair-22)",
         }}
       >
