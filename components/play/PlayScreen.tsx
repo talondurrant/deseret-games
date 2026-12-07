@@ -54,6 +54,9 @@ export default function PlayScreen({
   // first status is the stored one: already finished means no finale.
   const finished = status === "won" || status === "lost";
   const [celebrated, setCelebrated] = useState(finished);
+  // Whether the result on screen was already there when the page opened —
+  // revisits skip the share prompt; a puzzle finished here gets it.
+  const [finishedOnArrival, setFinishedOnArrival] = useState(finished);
 
   // A reader opening a game they've never played gets the intro demo first —
   // but not over a puzzle they've already started on another visit. The sheet
@@ -63,6 +66,7 @@ export default function PlayScreen({
   }, [config.id, status, openHelp]);
   const reset = () => {
     setCelebrated(false);
+    setFinishedOnArrival(false);
     resetStore();
   };
   const summary = useMemo(
@@ -81,6 +85,7 @@ export default function PlayScreen({
         today={today}
         isToday={isToday}
         news={news}
+        justFinished={!finishedOnArrival}
         onReplay={reset}
       />
     );

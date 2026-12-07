@@ -36,6 +36,7 @@ export default function ResultsCard({
   today,
   isToday,
   news,
+  justFinished,
   onReplay,
 }: {
   config: GameConfig;
@@ -43,6 +44,8 @@ export default function ResultsCard({
   today: PuzzleDate;
   isToday: boolean;
   news: NewsStory[];
+  /** Finished on this visit, not reopened: lead with the share sheet. */
+  justFinished: boolean;
   onReplay(): void;
 }) {
   const status = usePlay<unknown, unknown, string>((s) => s.status);
@@ -52,7 +55,8 @@ export default function ResultsCard({
   const { rules, puzzle } = usePlayRuntime();
   const stats = useAggregateStats(today);
   const { all, allSolved } = useHubModel(today);
-  const [sharing, setSharing] = useState(false);
+  // A fresh result opens on the share sheet; a revisit doesn't.
+  const [sharing, setSharing] = useState(justFinished);
 
   const won = status === "won";
   const summary = useMemo(
