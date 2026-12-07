@@ -18,7 +18,9 @@ import type { Board, GameBoards, Leaderboard } from "@/lib/leaderboard";
  * The public stats page. The section's day and the all-games streak board
  * lead; below them each game gets three boards of its own — today's fastest,
  * its streaks, this month's solves — behind a row of tabs.
- * The reader's own record is on /you.
+ * The reader always has a row of their own on every board: in place when
+ * they make the top, below a break that counts the readers between when they
+ * don't, and unranked when they have no score to put up.
  *
  * Guests never reach the boards — their results live only in this browser —
  * so for them the page shows where those results *would* rank, marked as not
@@ -39,6 +41,9 @@ export default function StatsScreen({
   );
   const topStreak = board.streaks.top[0]?.value ?? 0;
   const guest = useGuestRecord(today, signedIn);
+  // A guest's own rows wait for their local record to load, so they don't
+  // flash "unranked" first.
+  const showSelf = signedIn || guest !== null;
   const gameCount = gamesOn(today).length;
 
   return (
@@ -61,6 +66,7 @@ export default function StatsScreen({
             board={board.streaks}
             format={days}
             guest={guest?.streak ? { value: guest.streak, lowerIsBetter: false } : null}
+            unranked={showSelf ? "No streak running" : null}
             empty="No streaks running yet."
           />
         </BoardSection>
@@ -72,7 +78,7 @@ export default function StatsScreen({
         </div>
       )}
 
-      <ByGame games={board.games} month={month} guest={guest} />
+      <ByGame games={board.games} month={month} guest={guest} showSelf={showSelf} />
 
       {/* Mobile has no rail: the subscribe ask and the ad close the column. */}
       <div className="mt-7 flex flex-col gap-7 px-5 lg:hidden">
@@ -130,10 +136,12 @@ function ByGame({
   games,
   month,
   guest,
+  showSelf,
 }: {
   games: GameBoards[];
   month: string;
   guest: GuestRecord | null;
+  showSelf: boolean;
 }) {
   const order = gameList();
   const [gameId, setGameId] = useState(order[0].id);
@@ -218,6 +226,7 @@ function ByGame({
               board={game.fastest}
               format={formatShortClock}
               guest={fastest !== null ? { value: fastest, lowerIsBetter: true } : null}
+              unranked={showSelf ? "Not solved today" : null}
               empty={
                 <>
                   No one has solved today&rsquo;s {config.shortTitle} yet.{" "}
@@ -236,6 +245,7 @@ function ByGame({
               board={game.streaks}
               format={days}
               guest={streak ? { value: streak, lowerIsBetter: false } : null}
+              unranked={showSelf ? "No streak running" : null}
               empty={`No ${config.shortTitle} streaks running yet.`}
             />
           </BoardSection>
@@ -244,6 +254,7 @@ function ByGame({
               board={game.mostSolved}
               format={puzzles}
               guest={solved ? { value: solved, lowerIsBetter: false } : null}
+              unranked={showSelf ? `None in ${month}` : null}
               empty={`No ${config.shortTitle} solved in ${month} yet.`}
             />
           </BoardSection>
@@ -262,12 +273,18 @@ function BoardList({
   board,
   format,
   guest,
+  unranked,
   empty,
 }: {
   board: Board;
   format: (value: number) => string;
   /** A guest's local result, slotted in where it would rank. */
   guest?: GuestScore | null;
+  /**
+   * What the reader's row says when they have no score on this board; null
+   * hides that row (while a guest's record is still loading).
+   */
+  unranked: string | null;
   empty: React.ReactNode;
 }) {
   const { rows, outside } = useMemo(() => placeGuest(board, guest ?? null), [board, guest]);
@@ -281,6 +298,10 @@ function BoardList({
   }
 
   const below = outside ?? board.you;
+  const listed = rows.some((r) => r.you) || below !== null;
+  // Readers ranked between the last row shown and the reader's own.
+  const between = below ? Math.max(0, below.rank - 1 - rows.length) : 0;
+
   return (
     <ol className="mt-1">
       {rows.map((row, i) => (
@@ -288,17 +309,68 @@ function BoardList({
       ))}
       {below && (
         <>
-          <li
-            aria-hidden
-            className="text-center"
-            style={{ borderTop: "1px solid var(--hair)", padding: "2px 0", color: "var(--color-mute)" }}
-          >
-            &middot;&middot;&middot;
-          </li>
+          <Gap label={between > 0 ? `${between} more ${between === 1 ? "reader" : "readers"}` : null} />
           <Row row={below} format={format} />
         </>
       )}
+      {!listed && unranked !== null && (
+        <>
+          <Gap label={null} />
+          <UnrankedRow text={unranked} />
+        </>
+      )}
     </ol>
+  );
+}
+
+/**
+ * The break between the top of a board and the reader's own row, so a reader
+ * ranked 40th never reads as 11th: it says how many readers sit in between.
+ */
+function Gap({ label }: { label: string | null }) {
+  return (
+    <li
+      className="flex items-center gap-3"
+      style={{
+        borderTop: "1px solid var(--hair)",
+        padding: "6px 0",
+        fontFamily: "var(--font-ui)",
+        fontSize: 11.5,
+        fontWeight: 600,
+        color: "var(--color-ink-2)",
+      }}
+    >
+      <span aria-hidden className="flex-1" style={{ borderTop: "1px dashed var(--hair-22)" }} />
+      <span>{label ? <>&middot;&middot;&middot; {label} &middot;&middot;&middot;</> : <span aria-hidden>&middot;&middot;&middot;</span>}</span>
+      <span aria-hidden className="flex-1" style={{ borderTop: "1px dashed var(--hair-22)" }} />
+    </li>
+  );
+}
+
+/** The reader's row on a board they have no score on yet. */
+function UnrankedRow({ text }: { text: string }) {
+  return (
+    <li
+      className="bg-tint flex items-baseline gap-3"
+      style={{ padding: "11px 10px", margin: "0 -10px" }}
+    >
+      <span
+        className="shrink-0 text-right"
+        aria-label="Not ranked"
+        style={{ width: 24, fontFamily: "var(--font-ui)", fontWeight: 600, fontSize: 12, color: "var(--color-mute)" }}
+      >
+        &mdash;
+      </span>
+      <span className="min-w-0 flex-1 truncate" style={{ fontFamily: "var(--font-text)", fontSize: 15 }}>
+        You
+      </span>
+      <span
+        className="shrink-0"
+        style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--color-ink-2)" }}
+      >
+        {text}
+      </span>
+    </li>
   );
 }
 
@@ -407,7 +479,8 @@ interface GuestRecord {
 
 /**
  * What a guest's local record would put on the boards, overall and per game.
- * Null for a signed-in reader, whose results are on the boards for real.
+ * Null for a signed-in reader, whose results are on the boards for real, and
+ * until this browser's record has loaded.
  */
 function useGuestRecord(today: PuzzleDate, signedIn: boolean): GuestRecord | null {
   const histories = useAllHistories();
@@ -415,6 +488,7 @@ function useGuestRecord(today: PuzzleDate, signedIn: boolean): GuestRecord | nul
 
   return useMemo(() => {
     if (signedIn) return null;
+    if (!Object.values(histories).every((h) => h.hydrated)) return null;
     const monthStart = startOfMonth(today);
     const record: GuestRecord = {
       fastest: {},

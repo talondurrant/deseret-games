@@ -4,16 +4,9 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { get as idbGet, keys as idbKeys } from "idb-keyval";
 import { getProfileStore, streaksFrom, type ProfileState } from "./profileStore";
 import { playKey } from "./storage";
-import { FEATURED_GAME_ID, GAME_ORDER, GAMES, gamesOn } from "./registry";
+import { GAME_ORDER, GAMES, gamesOn } from "./registry";
 import { DEMO_HISTORY, demoHistory } from "./seed";
-import {
-  recentSolves,
-  sweptDays,
-  streaks,
-  summarizeGame,
-  type DayStatus,
-  type GameSummary,
-} from "./stats";
+import { sweptDays, streaks, type DayStatus } from "./stats";
 import { addDays, currentPuzzleDate, weekdayIndex, type PuzzleDate } from "./date";
 
 /**
@@ -95,15 +88,12 @@ export function dayStatus(
 export interface AggregateStats {
   currentStreak: number;
   bestStreak: number;
-  totalSolved: number;
-  /** Solved ÷ played, as a whole percent; null before anything is played. */
-  completionRate: number | null;
   /** How many of today's games are done — the hub's "1 of 5 solved". */
   solvedToday: number;
   totalToday: number;
 }
 
-/** The hub meta, the hub record panel, the stats KPI quad. */
+/** The hub meta and streak panel, the results card, a guest's stats-page rows. */
 export function useAggregateStats(today: PuzzleDate): AggregateStats {
   const records = useAllHistories();
 
@@ -112,47 +102,15 @@ export function useAggregateStats(today: PuzzleDate): AggregateStats {
     const days = sweptDays(histories, gamesOn);
     const { current, best } = streaks(days, today);
 
-    let played = 0;
-    let solved = 0;
-    let solvedToday = 0;
-    for (const id of GAME_ORDER) {
-      const summary = summarizeGame(histories[id]);
-      played += summary.played;
-      solved += summary.solved;
-      if (histories[id][today]?.won) solvedToday += 1;
-    }
+    const solvedToday = GAME_ORDER.filter((id) => histories[id][today]?.won).length;
 
     return {
       currentStreak: current,
       bestStreak: best,
-      totalSolved: solved,
-      completionRate: played ? Math.round((solved / played) * 100) : null,
       solvedToday,
       totalToday: GAME_ORDER.length,
     };
   }, [records, today]);
-}
-
-/** Per-game summaries for the stats screen's "By game" list. */
-export function useByGame(): Array<{ id: string } & GameSummary> {
-  const records = useAllHistories();
-  return useMemo(
-    () => GAME_ORDER.map((id) => ({ id, ...summarizeGame(records[id].history) })),
-    [records],
-  );
-}
-
-/** The featured game's latest solves, for the stats chart. */
-export function useSolveChart(limit = 12) {
-  const records = useAllHistories();
-  return useMemo(
-    () => ({
-      gameId: FEATURED_GAME_ID,
-      bars: recentSolves(records[FEATURED_GAME_ID].history, limit),
-      summary: summarizeGame(records[FEATURED_GAME_ID].history),
-    }),
-    [records, limit],
-  );
 }
 
 export interface WeekDay {

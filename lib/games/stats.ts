@@ -63,34 +63,3 @@ export function streaks(
 
   return { current, best: Math.max(best, current) };
 }
-
-export interface GameSummary {
-  played: number;
-  solved: number;
-  /** Mean solve time over wins, or null with none. */
-  averageMs: number | null;
-  bestMs: number | null;
-}
-
-export function summarizeGame(history: Record<PuzzleDate, DayRecord>): GameSummary {
-  const records = Object.values(history);
-  const wins = records.filter((r) => r.won).map((r) => r.elapsedMs);
-  return {
-    played: records.length,
-    solved: wins.length,
-    averageMs: wins.length ? Math.round(wins.reduce((a, b) => a + b, 0) / wins.length) : null,
-    bestMs: wins.length ? Math.min(...wins) : null,
-  };
-}
-
-/** The most recent solves of one game, oldest first, for the chart. */
-export function recentSolves(
-  history: Record<PuzzleDate, DayRecord>,
-  limit: number,
-): Array<{ date: PuzzleDate; ms: number }> {
-  return Object.entries(history)
-    .filter(([, r]) => r.won)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .slice(-limit)
-    .map(([date, r]) => ({ date, ms: r.elapsedMs }));
-}

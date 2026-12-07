@@ -149,8 +149,8 @@ export default function ResultsCard({
               Read the news
             </a>
           ) : (
-            <Link href="/you" className="btn btn-outline flex-1" style={{ height: 48 }}>
-              Your record
+            <Link href="/stats" className="btn btn-outline flex-1" style={{ height: 48 }}>
+              See the boards
             </Link>
           )}
         </div>

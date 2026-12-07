@@ -5,7 +5,7 @@ import { currentPuzzleDate } from "@/lib/games/date";
 
 export const metadata: Metadata = {
   title: "You",
-  description: "Your account, today's progress, and ad settings.",
+  description: "Your account and settings.",
 };
 
 /**
@@ -20,7 +20,7 @@ export default function YouPage() {
 
   return (
     <AppShell today={today}>
-      <YouScreen today={today} />
+      <YouScreen />
     </AppShell>
   );
 }

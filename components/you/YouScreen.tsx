@@ -9,17 +9,14 @@ import SubscribePrompt from "@/components/ui/SubscribePrompt";
 import { useReminder } from "@/components/ui/DailyReminder";
 import { useAds } from "@/components/providers/AppProviders";
 import { PageLayout } from "@/components/chrome/AppShell";
-import ReaderRecord from "./ReaderRecord";
 import { initialsOf, useIsAdmin, useReader } from "@/lib/auth/client";
 import { signOutReader } from "@/components/providers/AccountSync";
-import type { PuzzleDate } from "@/lib/games/date";
 
 /**
- * Everything about the reader, behind their avatar, in three parts: who they
- * are, how they're doing, and their settings. How they rank against everyone
- * else is the public Stats page.
+ * The reader's account, behind their avatar: who they are and their settings.
+ * Their results live on the Stats page, as their own rows on every board.
  */
-export default function YouScreen({ today }: { today: PuzzleDate }) {
+export default function YouScreen() {
   return (
     <PageLayout>
       <div className="px-5 pt-4 lg:px-0 lg:pt-0">
@@ -27,7 +24,6 @@ export default function YouScreen({ today }: { today: PuzzleDate }) {
       </div>
 
       <Profile />
-      <ReaderRecord today={today} />
       <Settings />
 
       {/* Mobile has no rail: the subscribe ask and the ad close the column. */}
