@@ -6,8 +6,6 @@ import SectionHead from "@/components/ui/SectionHead";
 import DailyReminder from "@/components/ui/DailyReminder";
 import { GameCover } from "@/components/ui/GameArt";
 import { SolvedBadge, TodayProgress } from "@/components/ui/Solved";
-import DoneForToday from "@/components/news/DoneForToday";
-import type { NewsStory } from "@/lib/news";
 import StreakPrompt from "./StreakPrompt";
 import type { useHubModel } from "./useHubModel";
 
@@ -17,14 +15,8 @@ import type { useHubModel } from "./useHubModel";
  * every game as an equal card. No game is featured over the others. The rail
  * comes from `PageLayout`.
  */
-export default function HubDesktop({
-  model,
-  news,
-}: {
-  model: ReturnType<typeof useHubModel>;
-  news: NewsStory[];
-}) {
-  const { all, allSolved, stats } = model;
+export default function HubDesktop({ model }: { model: ReturnType<typeof useHubModel> }) {
+  const { all, stats } = model;
 
   return (
     <div>
@@ -95,12 +87,6 @@ export default function HubDesktop({
           ))}
         </div>
       </div>
-
-      {allSolved && (
-        <div className="mt-8">
-          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} wide />
-        </div>
-      )}
 
       <div className="mt-8">
         <DailyReminder wide />

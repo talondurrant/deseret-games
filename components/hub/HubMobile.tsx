@@ -7,11 +7,9 @@ import DailyReminder from "@/components/ui/DailyReminder";
 import SubscribePrompt from "@/components/ui/SubscribePrompt";
 import { GameMark } from "@/components/ui/GameArt";
 import { SolvedBadge, TodayProgress } from "@/components/ui/Solved";
-import DoneForToday from "@/components/news/DoneForToday";
 import { formatDateline, type PuzzleDate } from "@/lib/games/date";
 import StreakPrompt from "./StreakPrompt";
 import type { useHubModel } from "./useHubModel";
-import type { NewsStory } from "@/lib/news";
 
 /**
  * `1a` — the mobile hub. Newspaper grid: dateline, section head over the
@@ -21,13 +19,11 @@ import type { NewsStory } from "@/lib/news";
 export default function HubMobile({
   today,
   model,
-  news,
 }: {
   today: PuzzleDate;
   model: ReturnType<typeof useHubModel>;
-  news: NewsStory[];
 }) {
-  const { all, allSolved, stats } = model;
+  const { all } = model;
 
   return (
     <div className="pb-8">
@@ -88,12 +84,6 @@ export default function HubMobile({
           ))}
         </div>
       </div>
-
-      {allSolved && (
-        <div style={{ padding: "26px 20px 0" }}>
-          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
-        </div>
-      )}
 
       <div style={{ padding: "26px 20px 0" }}>
         <DailyReminder />

@@ -4,6 +4,7 @@ import HubMobile from "./HubMobile";
 import HubDesktop from "./HubDesktop";
 import { useHubModel } from "./useHubModel";
 import { PageLayout } from "@/components/chrome/AppShell";
+import DoneForToday from "@/components/news/DoneForToday";
 import type { PuzzleDate } from "@/lib/games/date";
 import type { NewsStory } from "@/lib/news";
 
@@ -12,18 +13,35 @@ import type { NewsStory } from "@/lib/news";
  * hub follows it with a compact 2-up grid and the desktop hub with a row of
  * illustrated cards — so they are separate trees over one shared model,
  * swapped at the 1024px breakpoint rather than reflowed.
+ *
+ * Once every puzzle is solved, the sign-off and the news sit under the whole
+ * page grid — full width, below the rail — rather than inside the hub column.
  */
 export default function Hub({ today, news }: { today: PuzzleDate; news: NewsStory[] }) {
   const model = useHubModel(today);
+  const { all, allSolved, stats } = model;
 
   return (
-    <PageLayout>
-      <div className="lg:hidden">
-        <HubMobile today={today} model={model} news={news} />
-      </div>
-      <div className="hidden lg:block">
-        <HubDesktop model={model} news={news} />
-      </div>
-    </PageLayout>
+    <>
+      <PageLayout>
+        <div className="lg:hidden">
+          <HubMobile today={today} model={model} />
+        </div>
+        <div className="hidden lg:block">
+          <HubDesktop model={model} />
+        </div>
+      </PageLayout>
+
+      {allSolved && (
+        <>
+          <div className="mx-auto w-full max-w-[520px] px-5 pb-8 lg:hidden">
+            <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
+          </div>
+          <div className="mx-auto hidden w-full max-w-[1280px] px-7 pb-7 lg:block">
+            <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} wide />
+          </div>
+        </>
+      )}
+    </>
   );
 }
