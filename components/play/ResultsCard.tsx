@@ -14,6 +14,7 @@ import DoneForToday from "@/components/news/DoneForToday";
 import { usePlay, usePlayRuntime } from "@/lib/games/playStore";
 import { useAggregateStats } from "@/lib/games/record";
 import { useHubModel } from "@/components/hub/useHubModel";
+import { PageLayout } from "@/components/chrome/AppShell";
 import { formatClock, formatShortClock } from "@/lib/games/format";
 import type { GameConfig } from "@/lib/games/registry";
 import type { PuzzleDate } from "@/lib/games/date";
@@ -23,6 +24,10 @@ import type { NewsStory } from "@/lib/news";
  * `1a` results — replaces the play view on the same URL when the puzzle is
  * finished. This is where the post-game ad slot lives: between decisions, never
  * mid-solve, and never as a full-screen takeover.
+ *
+ * It brings its own `PageLayout` so that, on the last of today's set, the
+ * sign-off and the news can sit under the whole page grid — full width, below
+ * the rail — as they do on the hub.
  */
 export default function ResultsCard({
   config,
@@ -70,146 +75,155 @@ export default function ResultsCard({
     : null;
 
   return (
-    <div className="mx-auto w-full pb-2 lg:max-w-[600px]">
-      {/* Results replace play, mobile nav and all — so the way out lives here. */}
-      <nav
-        className="hair-b flex items-center justify-between"
-        style={{ padding: "12px 16px", fontFamily: "var(--font-ui)", fontWeight: 600, fontSize: 13 }}
-      >
-        <Link href="/" className="flex items-center gap-1 text-ink hover:text-true hover:underline">
-          <ChevronLeft size={18} strokeWidth={1.8} />
-          All puzzles
-        </Link>
-        <a href={SITE_URL} className="flex items-center gap-1 text-ink hover:text-true hover:underline">
-          Deseret News
-          <ArrowUpRight size={15} strokeWidth={1.8} />
-        </a>
-      </nav>
-      <div className="hair-b text-center" style={{ padding: "26px 20px 24px" }}>
-        <GameMark gameId={config.id} size={56} className="mx-auto mb-3" />
-        <div
-          style={{
-            fontFamily: "var(--font-ui)",
-            fontWeight: 600,
-            fontSize: 10,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            color: "var(--color-ink-2)",
-          }}
-        >
-          {won ? "Solved" : "Unsolved"}
-        </div>
-        <h1
-          className="display dot"
-          style={{ marginTop: 8, fontSize: 32, lineHeight: 1.05 }}
-        >
-          {won ? "Well played" : "Better luck tomorrow"}
-        </h1>
-
-        <div className="mt-5 flex items-start justify-center" style={{ gap: 26 }}>
-          <Stat value={formatClock(elapsedMs)} label="Time" />
-          <Stat value={String(stats.currentStreak)} label="Streak" />
-          {extraStats.map(({ label, value }) => (
-            <Stat key={label} value={value} label={label} />
-          ))}
-        </div>
-        {challenge && verdict && (
-          <Versus
-            challenge={challenge}
-            verdict={verdict}
-            mine={{ won, elapsedMs, stats: extraStats }}
-          />
-        )}
-        {summary.caption && (
-          <p className="deck mt-4 text-center" style={{ fontSize: 15 }}>
-            {summary.caption}
-          </p>
-        )}
-
-        <div className="mt-6 flex gap-2.5">
-          <button
-            type="button"
-            onClick={() => setSharing(true)}
-            className="btn btn-primary flex-1 gap-2"
-            style={{ height: 48 }}
+    <>
+      <PageLayout>
+        <div className="mx-auto w-full pb-2 lg:max-w-[600px]">
+          {/* Results replace play, mobile nav and all — so on mobile the way out lives here. */}
+          <nav
+            className="hair-b flex items-center justify-between lg:hidden"
+            style={{ padding: "12px 16px", fontFamily: "var(--font-ui)", fontWeight: 600, fontSize: 13 }}
           >
-            <Swords size={17} strokeWidth={2} aria-hidden />
-            {challenge ? "Send it back" : "Challenge a friend"}
-          </button>
-          {next ? (
-            <Link
-              href={`/games/${next.config.id}`}
-              className="btn btn-outline flex-1"
-              style={{ height: 48 }}
-            >
-              Next: {next.config.shortTitle}
+            <Link href="/" className="flex items-center gap-1 text-ink hover:text-true hover:underline">
+              <ChevronLeft size={18} strokeWidth={1.8} />
+              All puzzles
             </Link>
-          ) : doneForToday && news.length > 0 ? (
-            <a href="#news" className="btn btn-outline flex-1" style={{ height: 48 }}>
-              Read the news
+            <a href={SITE_URL} className="flex items-center gap-1 text-ink hover:text-true hover:underline">
+              Deseret News
+              <ArrowUpRight size={15} strokeWidth={1.8} />
             </a>
-          ) : (
-            <Link href="/stats" className="btn btn-outline flex-1" style={{ height: 48 }}>
-              See the boards
+          </nav>
+          <div className="hair-b text-center" style={{ padding: "26px 20px 24px" }}>
+            <GameMark gameId={config.id} size={56} className="mx-auto mb-3" />
+            <div
+              style={{
+                fontFamily: "var(--font-ui)",
+                fontWeight: 600,
+                fontSize: 10,
+                letterSpacing: "0.18em",
+                textTransform: "uppercase",
+                color: "var(--color-ink-2)",
+              }}
+            >
+              {won ? "Solved" : "Unsolved"}
+            </div>
+            <h1
+              className="display dot"
+              style={{ marginTop: 8, fontSize: 32, lineHeight: 1.05 }}
+            >
+              {won ? "Well played" : "Better luck tomorrow"}
+            </h1>
+
+            <div className="mt-5 flex items-start justify-center" style={{ gap: 26 }}>
+              <Stat value={formatClock(elapsedMs)} label="Time" />
+              <Stat value={String(stats.currentStreak)} label="Streak" />
+              {extraStats.map(({ label, value }) => (
+                <Stat key={label} value={value} label={label} />
+              ))}
+            </div>
+            {challenge && verdict && (
+              <Versus
+                challenge={challenge}
+                verdict={verdict}
+                mine={{ won, elapsedMs, stats: extraStats }}
+              />
+            )}
+            {summary.caption && (
+              <p className="deck mt-4 text-center" style={{ fontSize: 15 }}>
+                {summary.caption}
+              </p>
+            )}
+
+            <div className="mt-6 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSharing(true)}
+                className="btn btn-primary flex-1 gap-2"
+                style={{ height: 48 }}
+              >
+                <Swords size={17} strokeWidth={2} aria-hidden />
+                {challenge ? "Send it back" : "Challenge a friend"}
+              </button>
+              {next ? (
+                <Link
+                  href={`/games/${next.config.id}`}
+                  className="btn btn-outline flex-1"
+                  style={{ height: 48 }}
+                >
+                  Next: {next.config.shortTitle}
+                </Link>
+              ) : doneForToday && news.length > 0 ? (
+                <a href="#news" className="btn btn-outline flex-1" style={{ height: 48 }}>
+                  Read the news
+                </a>
+              ) : (
+                <Link href="/stats" className="btn btn-outline flex-1" style={{ height: 48 }}>
+                  See the boards
+                </Link>
+              )}
+            </div>
+
+            <Link href="/" className="btn btn-outline mt-2.5 w-full" style={{ height: 48 }}>
+              Back to all puzzles
             </Link>
+
+            {/*
+              Not in the mock, but the hub offers "Replay" on a solved puzzle and
+              that has to land somewhere playable.
+            */}
+            <button
+              type="button"
+              onClick={onReplay}
+              className="link-meta mt-4"
+              style={{ fontWeight: 400, fontSize: 13, fontFamily: "var(--font-text)" }}
+            >
+              Play {isToday ? "again" : "this puzzle again"}
+            </button>
+          </div>
+
+          {sharing && (
+            <ShareSheet
+              config={config}
+              date={date}
+              won={won}
+              elapsedMs={elapsedMs}
+              summary={summary}
+              streak={stats.currentStreak}
+              rival={challenge}
+              verdict={verdict}
+              onClose={() => setSharing(false)}
+            />
+          )}
+
+          <div style={{ padding: "24px 20px 0" }}>
+            <AdSlot width={300} height={250} note="post-game" fullWidth />
+          </div>
+
+          <div style={{ padding: "26px 20px 0" }}>
+            <DailyReminder />
+          </div>
+
+          {!doneForToday && news.length > 0 && (
+            <div style={{ padding: "26px 20px 0" }}>
+              <div className="rule-strong-t pt-3">
+                <span className="strap">Read next</span>
+              </div>
+              <NewsBrief stories={news} />
+            </div>
           )}
         </div>
-
-        <Link href="/" className="btn btn-outline mt-2.5 w-full" style={{ height: 48 }}>
-          Back to all puzzles
-        </Link>
-
-        {/*
-          Not in the mock, but the hub offers "Replay" on a solved puzzle and
-          that has to land somewhere playable.
-        */}
-        <button
-          type="button"
-          onClick={onReplay}
-          className="link-meta mt-4"
-          style={{ fontWeight: 400, fontSize: 13, fontFamily: "var(--font-text)" }}
-        >
-          Play {isToday ? "again" : "this puzzle again"}
-        </button>
-      </div>
-
-      {sharing && (
-        <ShareSheet
-          config={config}
-          date={date}
-          won={won}
-          elapsedMs={elapsedMs}
-          summary={summary}
-          streak={stats.currentStreak}
-          rival={challenge}
-          verdict={verdict}
-          onClose={() => setSharing(false)}
-        />
-      )}
+      </PageLayout>
 
       {doneForToday && (
-        <div id="news" className="scroll-mt-4" style={{ padding: "24px 20px 0" }}>
-          <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
-        </div>
-      )}
-
-      <div style={{ padding: "24px 20px 0" }}>
-        <AdSlot width={300} height={250} note="post-game" fullWidth />
-      </div>
-
-      <div style={{ padding: "26px 20px 0" }}>
-        <DailyReminder />
-      </div>
-
-      {!doneForToday && news.length > 0 && (
-        <div style={{ padding: "26px 20px 0" }}>
-          <div className="rule-strong-t pt-3">
-            <span className="strap">Read next</span>
+        <div id="news" className="scroll-mt-4">
+          <div className="mx-auto w-full max-w-[520px] px-5 pb-8 lg:hidden">
+            <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} />
           </div>
-          <NewsBrief stories={news} />
+          <div className="mx-auto hidden w-full max-w-[1280px] px-7 pb-7 lg:block">
+            <DoneForToday total={all.length} streak={stats.currentStreak} stories={news} wide />
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

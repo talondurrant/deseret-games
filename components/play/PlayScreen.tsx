@@ -79,17 +79,15 @@ export default function PlayScreen({
 
   if (finished && (celebrated || status === "lost")) {
     return (
-      <PageLayout>
-        <ResultsCard
-          config={config}
-          date={date}
-          today={today}
-          isToday={isToday}
-          news={news}
-          challenge={challenge}
-          onReplay={reset}
-        />
-      </PageLayout>
+      <ResultsCard
+        config={config}
+        date={date}
+        today={today}
+        isToday={isToday}
+        news={news}
+        challenge={challenge}
+        onReplay={reset}
+      />
     );
   }
 
