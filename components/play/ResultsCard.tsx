@@ -6,6 +6,8 @@ import { ArrowUpRight, ChevronLeft, Swords } from "lucide-react";
 import { SITE_URL } from "@/lib/site";
 import ShareSheet from "./ShareSheet";
 import { challengerName, judge, type Challenge, type Verdict } from "@/lib/games/challenge";
+import AdSlot from "@/components/ui/AdSlot";
+import DailyReminder from "@/components/ui/DailyReminder";
 import { GameMark } from "@/components/ui/GameArt";
 import NewsBrief from "@/components/news/NewsBrief";
 import DoneForToday from "@/components/news/DoneForToday";
@@ -21,8 +23,8 @@ import type { NewsStory } from "@/lib/news";
 
 /**
  * `1a` results — replaces the play view on the same URL when the puzzle is
- * finished. Just the result and what to do next — no ad or reminder in the
- * card, so the outcome has the screen to itself.
+ * finished. This is where the post-game ad slot lives: between decisions, never
+ * mid-solve, and never as a full-screen takeover.
  *
  * It brings its own `PageLayout` so that what follows the result — the sign-off
  * on the last of today's set, else a nudge to the puzzles still waiting, with
@@ -212,6 +214,14 @@ export default function ResultsCard({
               onClose={() => setSharing(false)}
             />
           )}
+
+          <div style={{ padding: "24px 20px 0" }}>
+            <AdSlot width={300} height={250} note="post-game" fullWidth />
+          </div>
+
+          <div style={{ padding: "26px 20px 0" }}>
+            <DailyReminder />
+          </div>
         </div>
       </PageLayout>
 
