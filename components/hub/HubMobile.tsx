@@ -5,7 +5,6 @@ import { ArrowRight } from "lucide-react";
 import SectionHead from "@/components/ui/SectionHead";
 import DailyReminder from "@/components/ui/DailyReminder";
 import SubscribePrompt from "@/components/ui/SubscribePrompt";
-import AdSlot from "@/components/ui/AdSlot";
 import { GameMark } from "@/components/ui/GameArt";
 import { SolvedBadge, TodayProgress } from "@/components/ui/Solved";
 import { formatDateline, type PuzzleDate } from "@/lib/games/date";
@@ -92,7 +91,6 @@ export default function HubMobile({
 
       <div style={{ padding: "26px 20px 0" }}>
         <SubscribePrompt />
-        <AdSlot width={300} height={250} note="below subscribe" fullWidth className="mt-7" />
       </div>
     </div>
   );
