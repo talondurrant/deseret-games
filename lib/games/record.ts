@@ -153,6 +153,8 @@ export interface PlayPeek {
   filled: number;
   total: number;
   elapsedMs: number;
+  /** The game's share lines, once finished. */
+  share?: string[];
 }
 
 /**
@@ -173,6 +175,7 @@ export async function peekPlay(
         status?: PlayPeek["status"];
         progress?: { done?: number; total?: number };
         elapsedMs?: number;
+        share?: string[];
       };
     };
     const state = envelope.state;
@@ -182,6 +185,7 @@ export async function peekPlay(
       filled: state.progress?.done ?? 0,
       total: state.progress?.total ?? GAMES[gameId]?.progress.total ?? 0,
       elapsedMs: state.elapsedMs ?? 0,
+      share: state.share,
     };
   } catch {
     return null;

@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { weekdayIndex } from "@/lib/games/date";
+import { Share } from "lucide-react";
+import { DayShareSheet } from "@/components/play/ShareSheet";
+import { currentPuzzleDate, weekdayIndex } from "@/lib/games/date";
 import type { useHubModel } from "./useHubModel";
 
 /**
@@ -11,6 +14,9 @@ import type { useHubModel } from "./useHubModel";
  * today's set as a whole and the CTA just walks the reader to the next one.
  * The week strip lives here too — it's the streak, drawn out, with part-done
  * days partly filled.
+ *
+ * Once anything's finished today, the reader can share the day so far in one
+ * go — the lead action once the set is done, beside the CTA until then.
  */
 export default function StreakPrompt({
   model,
@@ -19,7 +25,8 @@ export default function StreakPrompt({
   model: ReturnType<typeof useHubModel>;
   wide?: boolean;
 }) {
-  const { all, allSolved, next, stats, week } = model;
+  const { all, allSolved, next, finished, stats, week } = model;
+  const [sharing, setSharing] = useState(false);
   const streak = stats.currentStreak;
   const total = all.length;
   const left = total - stats.solvedToday;
@@ -90,15 +97,41 @@ export default function StreakPrompt({
             {deck}
           </p>
 
-          {next && (
-            <div className="mt-5">
-              <Link
-                href={`/games/${next.config.id}`}
-                className="btn btn-primary"
-                style={{ height: 48, padding: "0 26px" }}
-              >
-                {ctaLabel}
-              </Link>
+          {(next || finished.length > 0) && (
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+              {next && (
+                <Link
+                  href={`/games/${next.config.id}`}
+                  className="btn btn-primary"
+                  style={{ height: 48, padding: "0 26px" }}
+                >
+                  {ctaLabel}
+                </Link>
+              )}
+              {/* With nothing left to play, sharing is the CTA. */}
+              {finished.length > 0 && !next && (
+                <button
+                  type="button"
+                  onClick={() => setSharing(true)}
+                  className="btn btn-primary gap-2"
+                  style={{ height: 48, padding: "0 26px" }}
+                >
+                  <Share size={17} strokeWidth={2} aria-hidden />
+                  Share your day
+                </button>
+              )}
+              {/* Until then, a quiet aside, never a second CTA. */}
+              {finished.length > 0 && next && (
+                <button
+                  type="button"
+                  onClick={() => setSharing(true)}
+                  className="link-meta inline-flex items-center gap-1.5 underline decoration-1 underline-offset-[3px]"
+                  style={{ fontSize: 13, letterSpacing: "0.02em" }}
+                >
+                  <Share size={14} strokeWidth={2} aria-hidden />
+                  Share today so far
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -139,6 +172,15 @@ export default function StreakPrompt({
           </div>
         </div>
       </div>
+      {sharing && (
+        <DayShareSheet
+          date={week.find((d) => d.status === "today")?.date ?? currentPuzzleDate()}
+          day={finished}
+          total={total}
+          streak={streak}
+          onClose={() => setSharing(false)}
+        />
+      )}
     </section>
   );
 }

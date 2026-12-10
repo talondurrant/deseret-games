@@ -197,6 +197,16 @@ export function createPlayStore<Puzzle, Board, Move>(
           // A snapshot for `peekPlay`, so the hub and archive can show
           // "Unfinished · 9 of 32" without knowing the board's shape.
           progress: rules.progress(s.board as Board, puzzle),
+          // The finished game's share lines, so a whole day's results can be
+          // shared from anywhere without remounting each game.
+          share:
+            s.status === "won" || s.status === "lost"
+              ? rules.summary?.(s.board as Board, puzzle, {
+                  won: s.status === "won",
+                  elapsedMs: s.elapsedMs,
+                  moveCount: s.moves.length,
+                })?.share
+              : undefined,
           // Which puzzle this board belongs to — see `merge`.
           puzzleKey,
         }),

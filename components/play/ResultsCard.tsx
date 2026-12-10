@@ -54,7 +54,7 @@ export default function ResultsCard({
   const moveCount = usePlay<unknown, unknown, number>((s) => s.moves.length);
   const { rules, puzzle } = usePlayRuntime();
   const stats = useAggregateStats(today);
-  const { all, allSolved } = useHubModel(today);
+  const { all, allSolved, finished } = useHubModel(today);
   // A fresh result opens on the share sheet; a revisit doesn't.
   const [sharing, setSharing] = useState(justFinished);
 
@@ -76,6 +76,18 @@ export default function ResultsCard({
   const remaining = doneForToday
     ? []
     : all.filter((g) => g.config.id !== config.id && g.status !== "solved");
+
+  // Today's finished set, for sharing the whole day. This game's share lines
+  // come from the live board: its save may not have landed when the sheet opens.
+  const day = useMemo(
+    () =>
+      isToday
+        ? finished.map((r) =>
+            r.config.id === config.id ? { ...r, won, elapsedMs, share: summary.share ?? [] } : r,
+          )
+        : undefined,
+    [isToday, finished, config.id, won, elapsedMs, summary],
+  );
 
   const afterResults = (wide: boolean) =>
     doneForToday ? (
@@ -198,6 +210,10 @@ export default function ResultsCard({
               elapsedMs={elapsedMs}
               summary={summary}
               streak={stats.currentStreak}
+              day={day}
+              total={all.length}
+              // Just closed out the set: lead with the whole day.
+              startWithDay={justFinished && doneForToday}
               onClose={() => setSharing(false)}
             />
           )}

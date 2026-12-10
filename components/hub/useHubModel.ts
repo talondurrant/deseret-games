@@ -27,6 +27,15 @@ export interface HubGame {
   solveMs: number | null;
 }
 
+/** One of the day's finished puzzles, as the day's share recap needs it. */
+export interface DayResult {
+  config: GameConfig;
+  won: boolean;
+  elapsedMs: number;
+  /** The game's share lines, from its saved session; empty if none was saved here. */
+  share: string[];
+}
+
 export function useHubModel(today: PuzzleDate) {
   const games = gameList();
   const histories = useAllHistories();
@@ -83,6 +92,25 @@ export function useHubModel(today: PuzzleDate) {
     [games, histories, peeks, today],
   );
 
+  // Every puzzle finished today, won or lost, in hub order — the day's recap.
+  const finished = useMemo<DayResult[]>(
+    () =>
+      games.flatMap((config) => {
+        const record = histories[config.id];
+        const played = record?.hydrated ? record.history[today] : undefined;
+        if (!played) return [];
+        return [
+          {
+            config,
+            won: played.won,
+            elapsedMs: played.elapsedMs,
+            share: peeks[`${config.id}:${today}`]?.share ?? [],
+          },
+        ];
+      }),
+    [games, histories, peeks, today],
+  );
+
   // Where the streak prompt sends the reader: back to a half-finished puzzle,
   // else the first one not yet solved.
   const next =
@@ -92,5 +120,5 @@ export function useHubModel(today: PuzzleDate) {
   // From the model rather than `stats`, so it agrees with the badges on screen.
   const allSolved = model.every((g) => g.status === "solved");
 
-  return { all: model, next, allSolved, stats, week };
+  return { all: model, next, allSolved, finished, stats, week };
 }
